@@ -45,6 +45,10 @@ export interface PurchaseOrderItem {
 export interface PurchaseOrderWithItems extends PurchaseOrder {
     suppliers?: {
         company_name: string;
+        address: string | null;
+        city: string | null;
+        state: string | null;
+        pincode: string | null;
         billing_address: string | null;
         delivery_address: string | null;
         gst_no: string | null;

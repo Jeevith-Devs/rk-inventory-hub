@@ -47,6 +47,8 @@ export default function MISReport() {
     const [paidAmount, setPaidAmount] = useState<number>(0);
     const [paymentStatus, setPaymentStatus] = useState<string>('Unpaid');
     const [paymentReference, setPaymentReference] = useState<string>('');
+    const [activeTab, setActiveTab] = useState<'receivables' | 'payables'>('receivables');
+    const [filterOverdue, setFilterOverdue] = useState(false);
 
     // Calculations
     const totalReceivable = sales?.reduce((acc, s) => acc + (s.grand_total || 0) - (s.paid_amount || 0), 0) || 0;
@@ -89,11 +91,23 @@ export default function MISReport() {
     };
 
     const filterData = (data: any[]) => {
-        return data?.filter(item =>
+        let filtered = data || [];
+        
+        filtered = filtered.filter(item =>
             (item.invoice_number || item.purchase_number || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
             (item.buyers?.company_name || item.suppliers?.company_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
             (item.payment_reference || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
+
+        if (filterOverdue) {
+            filtered = filtered.filter(item => 
+                item.payment_status !== 'Paid' && 
+                item.due_date && 
+                isAfter(new Date(), parseISO(item.due_date))
+            );
+        }
+
+        return filtered;
     };
 
     return (
@@ -101,7 +115,17 @@ export default function MISReport() {
             <div className="space-y-6">
                 {/* Stats Summary */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/20 dark:to-background border-emerald-100 dark:border-emerald-900/50">
+                    <Card 
+                        className={`cursor-pointer transition-all duration-200 hover:shadow-md bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/20 dark:to-background border-emerald-100 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-800 ${
+                            !filterOverdue && activeTab === 'receivables' 
+                            ? 'ring-2 ring-emerald-500 border-emerald-500' 
+                            : ''
+                        }`}
+                        onClick={() => {
+                            setActiveTab('receivables');
+                            setFilterOverdue(false);
+                        }}
+                    >
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Total Receivables (Sales)</CardTitle>
                         </CardHeader>
@@ -114,7 +138,17 @@ export default function MISReport() {
                         </CardContent>
                     </Card>
 
-                    <Card className="bg-gradient-to-br from-rose-50 to-white dark:from-rose-950/20 dark:to-background border-rose-100 dark:border-rose-900/50">
+                    <Card 
+                        className={`cursor-pointer transition-all duration-200 hover:shadow-md bg-gradient-to-br from-rose-50 to-white dark:from-rose-950/20 dark:to-background border-rose-100 dark:border-rose-900/50 hover:border-rose-300 dark:hover:border-rose-800 ${
+                            !filterOverdue && activeTab === 'payables' 
+                            ? 'ring-2 ring-rose-500 border-rose-500' 
+                            : ''
+                        }`}
+                        onClick={() => {
+                            setActiveTab('payables');
+                            setFilterOverdue(false);
+                        }}
+                    >
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium text-rose-600 dark:text-rose-400">Total Payables (Purchase)</CardTitle>
                         </CardHeader>
@@ -127,7 +161,17 @@ export default function MISReport() {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card
+                        className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-800 ${
+                            filterOverdue && activeTab === 'receivables' 
+                            ? 'ring-2 ring-amber-500 border-amber-500 bg-amber-50/50 dark:bg-amber-950/10' 
+                            : ''
+                        }`}
+                        onClick={() => {
+                            setActiveTab('receivables');
+                            setFilterOverdue(true);
+                        }}
+                    >
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium text-amber-600">Overdue Sales Invoices</CardTitle>
                         </CardHeader>
@@ -137,7 +181,17 @@ export default function MISReport() {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card
+                        className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-800 ${
+                            filterOverdue && activeTab === 'payables' 
+                            ? 'ring-2 ring-amber-500 border-amber-500 bg-amber-50/50 dark:bg-amber-950/10' 
+                            : ''
+                        }`}
+                        onClick={() => {
+                            setActiveTab('payables');
+                            setFilterOverdue(true);
+                        }}
+                    >
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium text-amber-600">Overdue Purchases</CardTitle>
                         </CardHeader>
@@ -163,11 +217,23 @@ export default function MISReport() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <Tabs defaultValue="receivables" className="w-full">
+                        <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val as any); setFilterOverdue(false); }} className="w-full">
                             <TabsList className="grid w-full grid-cols-2 mb-4">
                                 <TabsTrigger value="receivables">Receivables (Sales)</TabsTrigger>
                                 <TabsTrigger value="payables">Payables (Purchases)</TabsTrigger>
                             </TabsList>
+
+                            {filterOverdue && (
+                                <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-md flex items-center justify-between text-sm text-amber-800 dark:text-amber-300">
+                                    <span className="flex items-center gap-2">
+                                        <AlertCircle className="h-4 w-4 text-amber-600" />
+                                        Showing only overdue {activeTab === 'receivables' ? 'sales invoices' : 'purchases'}
+                                    </span>
+                                    <Button variant="ghost" size="sm" onClick={() => setFilterOverdue(false)} className="h-7 text-amber-600 hover:text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40">
+                                        Clear Filter
+                                    </Button>
+                                </div>
+                            )}
 
                             <TabsContent value="receivables">
                                 <div className="rounded-md border overflow-hidden">

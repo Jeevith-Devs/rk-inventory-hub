@@ -91,3 +91,14 @@ export function generateQuotationNumber(sequenceNumber: number): string {
   const paddedNumber = String(sequenceNumber).padStart(3, '0');
   return `QT\\${paddedNumber}\\${fy}`;
 }
+
+/**
+ * Generates a delivery challan number in the format: DC\\XXX\\26-27
+ * @param sequenceNumber - The sequential number for the DC
+ * @returns DC number string
+ */
+export function generateDCNumber(sequenceNumber: number): string {
+  const fy = getCurrentFinancialYear();
+  const paddedNumber = String(sequenceNumber).padStart(3, '0');
+  return `DC\\${paddedNumber}\\${fy}`;
+}

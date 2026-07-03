@@ -50,6 +50,7 @@ const masterItems = [
 const transactionItems = [
   { title: 'Purchase', url: '/purchases', icon: TrendingUp },
   { title: 'Sales', url: '/sales', icon: TrendingDown },
+  { title: 'Delivery Challan', url: '/delivery-challans', icon: Truck },
   { title: 'Quotations', url: '/quotations', icon: FileCheck },
   { title: 'Purchase Orders', url: '/purchase-orders', icon: FileText },
 ];

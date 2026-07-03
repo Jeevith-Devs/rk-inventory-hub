@@ -191,6 +191,53 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_challans: {
+        Row: {
+          id: string
+          dc_number: string
+          sale_id: string
+          dc_date: string
+          vehicle_no: string | null
+          transport_mode: string | null
+          notes: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          dc_number: string
+          sale_id: string
+          dc_date?: string
+          vehicle_no?: string | null
+          transport_mode?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          dc_number?: string
+          sale_id?: string
+          dc_date?: string
+          vehicle_no?: string | null
+          transport_mode?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_challans_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string | null

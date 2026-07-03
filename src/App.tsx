@@ -21,6 +21,8 @@ import PurchaseOrders from "@/pages/PurchaseOrders";
 import PurchaseOrderFormPage from "@/pages/NewPurchaseOrder";
 import PurchaseOrderView from "@/pages/PurchaseOrderView";
 import { Invoice } from "@/pages/Invoice";
+import { DeliveryChallanView } from "@/pages/DeliveryChallanView";
+import DeliveryChallans from "@/pages/DeliveryChallans";
 import Reports from "@/pages/Reports";
 import MISReport from "@/pages/MISReport";
 import Settings from "@/pages/Settings";
@@ -54,6 +56,7 @@ const App = () => (
                 <Route path="/sales" element={<Sales />} />
                 <Route path="/sales/new" element={<StockOutFormPage />} />
                 <Route path="/sales/edit/:id" element={<StockOutFormPage />} />
+                <Route path="/delivery-challans" element={<DeliveryChallans />} />
                 <Route path="/quotations" element={<Quotations />} />
                 <Route path="/reports" element={<Reports />} />
                 <Route path="/expenses" element={<Expenses />} />
@@ -70,6 +73,7 @@ const App = () => (
               </Route>
 
               <Route path="/invoice/:id" element={<Invoice />} />
+              <Route path="/delivery-challan/:id" element={<DeliveryChallanView />} />
               <Route path="/quotations/:id" element={<QuotationView />} />
 
               <Route path="/purchase-orders/:id" element={<PurchaseOrderView />} />
