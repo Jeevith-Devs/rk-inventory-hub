@@ -14,7 +14,7 @@ export default function Introduction() {
       onClick={handleClick}
     >
       <img
-        src={logo}
+        src="/logo1.png"
         alt="RK Inventory Hub"
         className="h-20 w-auto max-w-full sm:h-28 md:h-32 lg:h-40 xl:h-48 transition-transform hover:scale-105"
         style={{ maxWidth: 'min(90vw, 500px)' }}

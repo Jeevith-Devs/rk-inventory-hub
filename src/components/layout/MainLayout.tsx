@@ -1,16 +1,11 @@
 import { Outlet } from 'react-router-dom';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from './AppSidebar';
 
 export function MainLayout() {
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar />
-        <main className="flex-1 overflow-auto">
-          <Outlet />
-        </main>
-      </div>
-    </SidebarProvider>
+    <div className="min-h-screen w-full bg-[#080C14]">
+      <main className="w-full bg-[#080C14] text-foreground min-h-screen">
+        <Outlet />
+      </main>
+    </div>
   );
 }

@@ -97,12 +97,12 @@ export function AppSidebar() {
 
   return (
     <Sidebar className="border-r border-sidebar-border">
-      <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-4">
-        <img src={logo} alt="RK Enterprises" className="h-10 w-auto" />
+      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-4">
+        <img src="/logo1.png" alt="RK Enterprises" className="h-9 w-auto object-contain" />
         {!collapsed && (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-sidebar-foreground">RK ENTERPRISES</span>
-            <span className="text-[10px] text-sidebar-foreground/60">Inventory Management</span>
+            <span className="text-xs font-bold tracking-wider text-sidebar-foreground">RK ENTERPRISES</span>
+            <span className="text-[10px] text-sidebar-foreground/60">Inventory Hub</span>
           </div>
         )}
       </div>

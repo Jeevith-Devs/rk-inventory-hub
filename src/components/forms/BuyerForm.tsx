@@ -278,11 +278,11 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
           control={form.control}
           name="is_active"
           render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-lg border p-4">
+            <FormItem className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#161922] p-4">
               <div>
-                <FormLabel className="text-base">Active</FormLabel>
-                <p className="text-sm text-muted-foreground">
-                  Inactive buyers won't appear in selections
+                <FormLabel className="text-sm font-semibold text-white mb-0">Active Status</FormLabel>
+                <p className="text-xs text-slate-400">
+                  Inactive buyers won't appear in invoice selections
                 </p>
               </div>
               <FormControl>
