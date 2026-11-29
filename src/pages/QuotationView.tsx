@@ -1,48 +1,45 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuotation } from '@/hooks/useQuotations';
 import { QuotationTemplate } from '@/components/QuotationTemplate';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { PrintFloatingBar } from '@/components/layout/PrintFloatingBar';
 
 export function QuotationView() {
-    const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { data: quotation } = useQuotation(id || '');
 
-    if (!id) {
-        return (
-            <div className="flex h-full items-center justify-center p-8">
-                <p className="text-lg text-muted-foreground">Quotation ID not found</p>
-            </div>
-        );
-    }
-
-    const handlePrint = () => {
-        window.print();
-    };
-
+  if (!id) {
     return (
-        <div className="h-full flex flex-col bg-muted/30">
-            {/* Toolbar - Hidden when printing */}
-            <div className="no-print bg-background border-b px-4 py-3 flex items-center justify-between">
-                <Button
-                    variant="ghost"
-                    onClick={() => navigate('/quotations')}
-                    className="flex items-center gap-2"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    Back to Quotations
-                </Button>
-                <Button onClick={handlePrint} className="flex items-center gap-2">
-                    <Printer className="h-4 w-4" />
-                    Print / Download PDF
-                </Button>
-            </div>
-
-            {/* Document Preview */}
-            <div className="flex-1 overflow-auto p-4 sm:p-8">
-                <div className="max-w-[210mm] mx-auto shadow-lg bg-white rounded-sm ring-1 ring-border overflow-hidden">
-                    <QuotationTemplate quotationId={id} />
-                </div>
-            </div>
-        </div>
+      <div className="flex h-full items-center justify-center p-8 bg-[#0B0F14]">
+        <p className="text-lg text-slate-400">Quotation ID not found</p>
+      </div>
     );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0B0F14] print:bg-white">
+      {/* Document Preview */}
+      <div className="print:p-0 p-2 sm:p-4 md:p-6 lg:p-8 pb-56 print:pb-0 overflow-x-auto">
+        <div className="max-w-[210mm] mx-auto shadow-lg bg-white rounded-sm overflow-hidden">
+          <QuotationTemplate quotationId={id} />
+        </div>
+      </div>
+
+      {/* Floating Bottom Action Dock */}
+      <PrintFloatingBar
+        docType="Quotation"
+        docNumber={quotation?.quotation_number}
+        status={quotation?.status || 'Draft'}
+        fromName="RK Enterprises"
+        toName={quotation?.buyers?.company_name || 'Customer'}
+        amount={quotation?.grand_total}
+        issuedDate={quotation?.quotation_date}
+        dueDate={quotation?.valid_until}
+        dueLabel="VALID UNTIL"
+        onBack={() => navigate('/quotations')}
+        onEdit={() => navigate(`/quotations/edit/${id}`)}
+        onPrint={() => window.print()}
+      />
+    </div>
+  );
 }

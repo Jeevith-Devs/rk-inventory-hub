@@ -9,7 +9,7 @@ interface PageContainerProps {
 
 export function PageContainer({ title, children, actions }: PageContainerProps) {
   return (
-    <div className="flex flex-col min-h-screen bg-[#080C14] text-slate-100">
+    <div className="flex flex-col min-h-screen bg-[#0B0F14] text-slate-100">
       <AppHeader title={title} />
       <div className="flex-1 p-3 sm:p-6 lg:p-8 max-w-[1750px] w-full mx-auto">
         {actions && (

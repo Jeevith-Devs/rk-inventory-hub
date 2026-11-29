@@ -74,15 +74,6 @@ function formatINR(amount: number | null | undefined): string {
   }).format(val);
 }
 
-// Avatar color presets for executive supplier capsules
-const AVATAR_COLORS = [
-  'from-rose-500 to-orange-400',
-  'from-blue-500 to-cyan-400',
-  'from-emerald-500 to-teal-400',
-  'from-purple-500 to-indigo-400',
-  'from-amber-500 to-yellow-400',
-  'from-pink-500 to-rose-400',
-];
 
 export default function Purchases() {
   const navigate = useNavigate();
@@ -93,7 +84,7 @@ export default function Purchases() {
   // State
   const [search, setSearch] = useState('');
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('all');
-  const [statusTab, setStatusTab] = useState<'all' | 'draft' | 'unpaid' | 'paid'>('unpaid');
+  const [statusTab, setStatusTab] = useState<'all' | 'draft' | 'unpaid' | 'paid'>('all');
   const [viewMode, setViewMode] = useState<'master-detail' | 'table'>('master-detail');
   const [activePaymentMethod, setActivePaymentMethod] = useState<'rtgs' | 'cheque' | 'upi'>('rtgs');
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null);
@@ -102,6 +93,17 @@ export default function Purchases() {
   // Dialogs
   const [viewingPurchase, setViewingPurchase] = useState<string | null>(null);
   const [deletingPurchase, setDeletingPurchase] = useState<{ id: string; purchase_number: string } | null>(null);
+
+  // Status counts
+  const statusCounts = useMemo(() => {
+    const list = purchases || [];
+    return {
+      all: list.length,
+      draft: list.filter((p) => p.payment_status === null || p.payment_status === undefined).length,
+      unpaid: list.filter((p) => p.payment_status === 'Unpaid' || p.payment_status === 'Overdue' || !p.payment_status).length,
+      paid: list.filter((p) => p.payment_status === 'Paid').length,
+    };
+  }, [purchases]);
 
   // Helper to get supplier details
   const getSupplier = (supplierId: string) => {
@@ -192,7 +194,7 @@ export default function Purchases() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080C14] text-slate-100 flex flex-col font-sans pb-16">
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-16">
       {/* Top Main Navigation Bar with logo1.png */}
       <AppHeader title="Purchases" />
 
@@ -211,7 +213,7 @@ export default function Purchases() {
               placeholder="Search supplier or purchase #..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#A3E635] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -243,7 +245,7 @@ export default function Purchases() {
             <button
               type="button"
               onClick={() => navigate('/purchases/new')}
-              className="h-9 px-4 sm:px-5 rounded-full bg-[#A3E635] hover:bg-[#8fd822] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+              className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>Create purchase</span>
@@ -270,14 +272,14 @@ export default function Purchases() {
 
                 {/* Segmented dark pill capsule tabs + top-right circular buttons */}
                 <div className="flex items-center gap-2.5 sm:gap-3">
-                  <div className="flex items-center bg-[#0D121D] p-1 rounded-full shadow-md overflow-x-auto no-scrollbar">
+                  <div className="flex items-center bg-[#0D152B] p-1 rounded-full shadow-md overflow-x-auto no-scrollbar">
                     <button
                       type="button"
                       onClick={() => setStatusTab('all')}
                       className={cn(
                         'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
                         statusTab === 'all'
-                          ? 'bg-[#A3E635] text-slate-950 shadow-sm font-extrabold'
+                          ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold'
                           : 'text-slate-400 hover:text-white'
                       )}
                     >
@@ -289,12 +291,12 @@ export default function Purchases() {
                       className={cn(
                         'px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5',
                         statusTab === 'draft'
-                          ? 'bg-[#A3E635] text-slate-950 shadow-sm font-extrabold'
+                          ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold'
                           : 'text-slate-400 hover:text-white'
                       )}
                     >
                       <span>Draft</span>
-                      <span className={cn("text-[10px]", statusTab === 'draft' ? "text-slate-950 font-bold" : "text-slate-400")}>3</span>
+                      <span className={cn("text-[10px]", statusTab === 'draft' ? "text-slate-950 font-bold" : "text-slate-400")}>{statusCounts.draft}</span>
                     </button>
                     <button
                       type="button"
@@ -302,16 +304,16 @@ export default function Purchases() {
                       className={cn(
                         'px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5',
                         statusTab === 'unpaid'
-                          ? 'bg-[#A3E635] text-slate-950 shadow-sm font-extrabold'
+                          ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold'
                           : 'text-slate-400 hover:text-white'
                       )}
                     >
                       <span>Unpaid</span>
                       <span className={cn(
-                        "h-4 w-4 rounded-full text-[10px] flex items-center justify-center font-bold",
+                        "h-4 min-w-4 px-1 rounded-full text-[10px] flex items-center justify-center font-bold",
                         statusTab === 'unpaid' ? "bg-black text-white" : "bg-white/10 text-slate-300"
                       )}>
-                        5
+                        {statusCounts.unpaid}
                       </span>
                     </button>
                   </div>
@@ -336,14 +338,14 @@ export default function Purchases() {
                           <MoreVertical className="h-4 w-4" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 bg-[#0D121D] border border-white/10 text-slate-200 rounded-2xl p-1 shadow-2xl">
+                      <DropdownMenuContent align="end" className="w-48 bg-[#0D152B] border border-white/10 text-slate-200 rounded-2xl p-1 shadow-2xl">
                         <DropdownMenuItem onClick={() => purchases && exportPurchasesToExcel(purchases)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                           Export to Excel
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setViewMode(viewMode === 'master-detail' ? 'table' : 'master-detail')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                           {viewMode === 'master-detail' ? 'Switch to Table View' : 'Switch to Master Detail'}
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate('/purchases/new')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#A3E635] font-semibold">
+                        <DropdownMenuItem onClick={() => navigate('/purchases/new')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#D4F53C] font-semibold">
                           Create New Purchase
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -360,7 +362,7 @@ export default function Purchases() {
                   className={cn(
                     "flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5",
                     mobileTab === 'list'
-                      ? "bg-[#0D121D] text-white shadow-sm"
+                      ? "bg-[#0D152B] text-white shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
@@ -373,7 +375,7 @@ export default function Purchases() {
                   className={cn(
                     "flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5",
                     mobileTab === 'detail'
-                      ? "bg-[#0D121D] text-white shadow-sm"
+                      ? "bg-[#0D152B] text-white shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
@@ -393,7 +395,7 @@ export default function Purchases() {
               )}>
                 {isLoading ? (
                   <div className="py-16 text-center text-slate-400">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#00A3FF]" />
+                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#0187DE]" />
                     <p className="mt-2 text-xs">Loading purchases...</p>
                   </div>
                 ) : filteredPurchases.length === 0 ? (
@@ -402,7 +404,7 @@ export default function Purchases() {
                     <button
                       type="button"
                       onClick={() => navigate('/purchases/new')}
-                      className="mt-4 px-4 py-2 rounded-full bg-[#00A3FF] text-white font-bold text-xs"
+                      className="mt-4 px-4 py-2 rounded-full bg-[#0187DE] text-white font-bold text-xs"
                     >
                       Create First Purchase
                     </button>
@@ -412,8 +414,6 @@ export default function Purchases() {
                     const isSelected = currentSelectedPurchase?.id === purchase.id;
                     const supplier = getSupplier(purchase.supplier_id);
                     const companyName = supplier?.company_name || purchase.suppliers?.company_name || 'Supplier';
-                    const avatarColor = AVATAR_COLORS[idx % AVATAR_COLORS.length];
-                    const supplierInitial = companyName.charAt(0).toUpperCase() || 'S';
 
                     return (
                       <div
@@ -429,16 +429,7 @@ export default function Purchases() {
                             : 'bg-transparent hover:bg-slate-50 text-slate-800'
                         )}
                       >
-                        {/* Supplier Avatar */}
-                        <div
-                          className={cn(
-                            'h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-gradient-to-tr flex items-center justify-center text-xs font-bold shrink-0 text-white shadow-sm overflow-hidden',
-                            avatarColor,
-                            isSelected && 'ring-2 ring-white/30'
-                          )}
-                        >
-                          {supplierInitial}
-                        </div>
+
 
                         {/* Supplier Company Name (Primary) & Purchase # (Secondary) */}
                         <div className="flex-1 min-w-0">
@@ -482,7 +473,7 @@ export default function Purchases() {
                 mobileTab === 'list' ? 'hidden lg:block' : 'block'
               )}>
                 {currentSelectedPurchase ? (
-                  <div className="bg-[#0D121D] text-white rounded-[28px] p-5 sm:p-7 border border-slate-800 shadow-2xl flex flex-col justify-between min-h-[520px]">
+                  <div className="card-inner-glow text-white rounded-[28px] p-5 sm:p-7 border border-white/15 shadow-2xl flex flex-col justify-between min-h-[520px]">
                     
                     {/* Mobile Back Button (lg:hidden) */}
                     <div className="lg:hidden flex items-center justify-between pb-3.5 border-b border-white/10 mb-3">
@@ -522,8 +513,10 @@ export default function Purchases() {
                           Company
                         </span>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-base sm:text-lg font-bold text-white">RK Enterprises</span>
-                          <Building2 className="h-4 w-4 text-[#A3E635]" />
+                          <span className="text-sm sm:text-base font-bold text-white truncate">
+                            {getSupplier(currentSelectedPurchase.supplier_id)?.company_name || currentSelectedPurchase.suppliers?.company_name || 'Supplier'}
+                          </span>
+                          <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
                         </div>
                       </div>
 
@@ -533,16 +526,15 @@ export default function Purchases() {
                           Supplier
                         </span>
                         <div className="flex items-center gap-2 mt-1">
-                          <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
-                            {getSupplier(currentSelectedPurchase.supplier_id)?.company_name?.charAt(0) || 'S'}
-                          </div>
                           <div className="truncate">
-                            <p className="text-xs font-bold text-white leading-tight truncate">
+                            <p className="text-sm sm:text-base font-bold text-white leading-tight truncate">
                               {getSupplier(currentSelectedPurchase.supplier_id)?.contact_person || 'Supplier Contact'}
                             </p>
-                            <p className="text-[10px] text-slate-400 truncate">
-                              {getSupplier(currentSelectedPurchase.supplier_id)?.company_name || 'Industrial Supplies Ltd'}
-                            </p>
+                            {getSupplier(currentSelectedPurchase.supplier_id)?.phone && (
+                              <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                {getSupplier(currentSelectedPurchase.supplier_id)?.phone}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -553,23 +545,24 @@ export default function Purchases() {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {(() => {
                           const items = currentSelectedPurchase.purchase_items || [];
-                          let displayCards: { amount: number; title: string }[] = [];
+                          let displayCards: { amount: number; title: string; qty?: number; unitPrice?: number }[] = [];
 
                           if (items.length >= 3) {
                             displayCards = items.slice(0, 3).map((it, idx) => ({
                               amount: it.total_amount,
-                              title: it.products?.name || `Product #${idx + 1}`
+                              title: it.products?.name || `Product #${idx + 1}`,
+                              qty: it.quantity, unitPrice: it.unit_price
                             }));
                           } else if (items.length === 2) {
                             displayCards = [
-                              { amount: items[0].total_amount, title: items[0].products?.name || 'Raw Material A' },
-                              { amount: items[1].total_amount, title: items[1].products?.name || 'Component B' },
+                              { amount: items[0].total_amount, title: items[0].products?.name || 'Raw Material A', qty: items[0].quantity, unitPrice: items[0].unit_price },
+                              { amount: items[1].total_amount, title: items[1].products?.name || 'Component B', qty: items[1].quantity, unitPrice: items[1].unit_price },
                               { amount: currentSelectedPurchase.tax_amount || 2500, title: 'GST & Customs Duty' }
                             ];
                           } else if (items.length === 1) {
                             const sub = currentSelectedPurchase.subtotal || items[0].total_amount;
                             displayCards = [
-                              { amount: items[0].total_amount, title: items[0].products?.name || 'Raw Material Procurement' },
+                              { amount: items[0].total_amount, title: items[0].products?.name || 'Raw Material Procurement', qty: items[0].quantity, unitPrice: items[0].unit_price },
                               { amount: currentSelectedPurchase.tax_amount || Math.round(sub * 0.18), title: 'GST Taxes & Duties' },
                               { amount: Math.round(sub * 0.08) || 1200, title: 'Logistics & Handling' }
                             ];
@@ -585,17 +578,20 @@ export default function Purchases() {
                           return displayCards.map((card, idx) => (
                             <div
                               key={idx}
-                              className="bg-[#131926] border border-white/5 hover:border-[#A3E635]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
+                              className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-xs sm:text-sm font-extrabold text-white">
                                   {formatINR(card.amount)}
                                 </span>
-                                <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#A3E635] transition-colors" />
+                                <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
                               </div>
-                              <span className="text-[11px] font-medium text-slate-400 truncate mt-2">
-                                {card.title}
-                              </span>
+                              <div className="mt-2">
+                                <span className="text-[11px] font-medium text-slate-400 truncate block">{card.title}</span>
+                                {card.qty != null && card.unitPrice != null && (
+                                  <span className="text-[10px] text-slate-500 mt-0.5 block">{card.qty} qty &times; {formatINR(card.unitPrice)}</span>
+                                )}
+                              </div>
                             </div>
                           ));
                         })()}
@@ -603,9 +599,9 @@ export default function Purchases() {
                         {/* 4th Card: Add/Edit Items Button */}
                         <div
                           onClick={() => navigate(`/purchases/edit/${currentSelectedPurchase.id}`)}
-                          className="border border-dashed border-white/20 hover:border-[#A3E635] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                          className="border border-dashed border-white/20 hover:border-[#D4F53C] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
                         >
-                          <Plus className="h-6 w-6 text-slate-400 group-hover:text-[#A3E635] transition-colors" />
+                          <Plus className="h-6 w-6 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
                         </div>
                       </div>
                     </div>
@@ -627,7 +623,7 @@ export default function Purchases() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-[#A3E635] block">Balance Due</span>
+                          <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Balance Due</span>
                           <span className="text-sm sm:text-lg font-extrabold font-mono tracking-tight text-white">
                             {formatINR(currentSelectedPurchase.total_amount)}
                           </span>
@@ -704,7 +700,7 @@ export default function Purchases() {
                               description: `Payment of ${formatINR(currentSelectedPurchase.total_amount)} recorded for ${getSupplier(currentSelectedPurchase.supplier_id)?.company_name || 'Supplier'}.`,
                             });
                           }}
-                          className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#A3E635] hover:bg-[#8fd822] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
+                          className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                         >
                           <span>Pay supplier now</span>
                         </button>
@@ -712,7 +708,7 @@ export default function Purchases() {
                     </div>
                   </div>
                 ) : (
-                  <div className="h-[480px] rounded-[28px] bg-[#0D121D] border border-slate-800 flex items-center justify-center text-slate-500 text-sm">
+                  <div className="h-[480px] rounded-[28px] bg-[#0D152B] border border-slate-800 flex items-center justify-center text-slate-500 text-sm">
                     Select a purchase order from the list to preview details
                   </div>
                 )}
@@ -721,7 +717,7 @@ export default function Purchases() {
           </div>
         ) : (
           /* Table View Alternative */
-          <div className="bg-[#0D121D] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden">
+          <div className="bg-[#0D152B] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -740,7 +736,7 @@ export default function Purchases() {
                   {isLoading ? (
                     <TableRow>
                       <TableCell colSpan={8} className="text-center py-12 text-slate-400">
-                        <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#00A3FF]" />
+                        <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#0187DE]" />
                       </TableCell>
                     </TableRow>
                   ) : filteredPurchases.length === 0 ? (
@@ -768,7 +764,7 @@ export default function Purchases() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="View Invoice on Google Drive"
-                                className="text-[#00A3FF] hover:underline"
+                                className="text-[#0187DE] hover:underline"
                               >
                                 <ExternalLink className="h-3 w-3" />
                               </a>
@@ -781,7 +777,7 @@ export default function Purchases() {
                         <TableCell className="text-right text-xs text-slate-300 font-mono">
                           {formatINR(purchase.tax_amount)}
                         </TableCell>
-                        <TableCell className="text-right font-extrabold text-[#A3E635] text-xs font-mono">
+                        <TableCell className="text-right font-extrabold text-[#D4F53C] text-xs font-mono">
                           {formatINR(purchase.total_amount)}
                         </TableCell>
                         <TableCell className="text-right">
@@ -825,7 +821,7 @@ export default function Purchases() {
 
       {/* View Purchase Details Dialog */}
       <Dialog open={!!viewingPurchase} onOpenChange={() => setViewingPurchase(null)}>
-        <DialogContent className="max-w-2xl bg-[#0E1524] border border-white/10 text-white rounded-3xl p-6">
+        <DialogContent className="max-w-2xl bg-[#0B1437] border border-white/10 text-white rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-white">Purchase Breakdown</DialogTitle>
           </DialogHeader>
@@ -835,7 +831,7 @@ export default function Purchases() {
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deletingPurchase} onOpenChange={() => setDeletingPurchase(null)}>
-        <AlertDialogContent className="bg-[#0E1524] border border-white/10 text-white rounded-3xl p-6">
+        <AlertDialogContent className="bg-[#0B1437] border border-white/10 text-white rounded-3xl p-6">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-bold text-white">Delete Purchase</AlertDialogTitle>
             <AlertDialogDescription className="text-slate-400 text-xs">
@@ -895,7 +891,7 @@ function PurchaseDetailsView({ purchaseId }: { purchaseId: string }) {
                 href={purchase.bill_image_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#00A3FF] flex items-center gap-1 hover:underline"
+                className="text-[#0187DE] flex items-center gap-1 hover:underline"
               >
                 <ExternalLink className="h-3 w-3" /> Drive
               </a>
@@ -918,7 +914,7 @@ function PurchaseDetailsView({ purchaseId }: { purchaseId: string }) {
         </div>
         <div className="flex justify-between font-bold text-white text-sm border-t border-white/10 pt-2 mt-2">
           <span>Grand Total:</span>
-          <span className="font-mono text-[#A3E635]">{formatINR(purchase.total_amount)}</span>
+          <span className="font-mono text-[#D4F53C]">{formatINR(purchase.total_amount)}</span>
         </div>
       </div>
       {purchase.notes && (

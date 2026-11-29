@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,675 +8,752 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from '@/components/ui/form';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table';
 import { useCreatePurchase, useUpdatePurchase, usePurchase, embedTransportTag, extractTransportCharges } from '@/hooks/usePurchases';
 import { useSuppliers, useCreateSupplier } from '@/hooks/useSuppliers';
 import { useProducts, useCreateProduct } from '@/hooks/useProducts';
 import { useNextPurchaseNumber } from '@/hooks/useInvoiceSequence';
-import { Loader2, Plus, Trash2, ArrowLeft, UserPlus, PackagePlus, Upload, FileText, X } from 'lucide-react';
-import { PageContainer } from '@/components/layout/PageContainer';
+import { Loader2, Plus, Trash2, UserPlus, PackagePlus, Upload, FileText, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SupplierForm } from '@/components/forms/SupplierForm';
 import { ProductForm } from '@/components/forms/ProductForm';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { cn } from '@/lib/utils';
 
 const purchaseSchema = z.object({
-    supplier_id: z.string().min(1, 'Supplier is required'),
-    purchase_date: z.string().min(1, 'Purchase date is required'),
-    invoice_number: z.string().optional(),
-    invoice_date: z.string().optional(),
-    transport_charges: z.number().min(0).default(0),
-    notes: z.string().optional(),
+  supplier_id: z.string().min(1, 'Supplier is required'),
+  purchase_date: z.string().min(1, 'Purchase date is required'),
+  invoice_number: z.string().optional(),
+  invoice_date: z.string().optional(),
+  transport_charges: z.number().min(0).default(0),
+  notes: z.string().optional(),
 });
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
 interface PurchaseItem {
-    product_id: string;
-    product_name: string;
-    quantity: number;
-    unit_price: number;
-    tax_percent: number;
-    discount_percent: number;
-    tax_amount: number;
-    discount_amount: number;
-    total_amount: number;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  tax_percent: number;
+  discount_percent: number;
+  tax_amount: number;
+  discount_amount: number;
+  total_amount: number;
 }
 
+const STEP_SUBTITLES = [
+  'Select supplier, purchase date and supplier invoice details.',
+  'Add purchased products, quantities and review GST totals.',
+  'Attach supplier invoice document and add transport or notes.',
+];
+
 export default function StockInFormPage() {
-    const { id } = useParams<{ id: string }>();
-    const isEditMode = !!id;
-    const navigate = useNavigate();
-    const { user } = useAuth();
+  const { id } = useParams<{ id: string }>();
+  const isEditMode = !!id;
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
-    const { data: suppliers } = useSuppliers();
-    const { data: products } = useProducts();
-    const createPurchase = useCreatePurchase();
-    const updatePurchase = useUpdatePurchase();
-    const createSupplier = useCreateSupplier();
-    const createProduct = useCreateProduct();
-    const { data: purchaseNumber } = useNextPurchaseNumber();
-    const { data: existingPurchase, isLoading: isLoadingFullPurchase } = usePurchase(id || '');
+  const { data: suppliers } = useSuppliers();
+  const { data: products } = useProducts();
+  const createPurchase = useCreatePurchase();
+  const updatePurchase = useUpdatePurchase();
+  const createSupplier = useCreateSupplier();
+  const createProduct = useCreateProduct();
+  const { data: purchaseNumber } = useNextPurchaseNumber();
+  const { data: existingPurchase, isLoading: isLoadingFullPurchase } = usePurchase(id || '');
 
-    const [items, setItems] = useState<PurchaseItem[]>([]);
-    const [selectedProduct, setSelectedProduct] = useState('');
-    const [quantity, setQuantity] = useState('');
-    const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false);
-    const [showNewProductDialog, setShowNewProductDialog] = useState(false);
+  const [step, setStep] = useState(0);
+  const [items, setItems] = useState<PurchaseItem[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false);
+  const [showNewProductDialog, setShowNewProductDialog] = useState(false);
 
-    // Upload state
-    const [isUploading, setIsUploading] = useState(false);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [existingDriveLink, setExistingDriveLink] = useState<string | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [existingDriveLink, setExistingDriveLink] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
-    const form = useForm<PurchaseFormData>({
-        resolver: zodResolver(purchaseSchema),
-        defaultValues: {
-            supplier_id: '',
-            purchase_date: format(new Date(), 'yyyy-MM-dd'),
-            invoice_number: '',
-            invoice_date: '',
-            transport_charges: 0,
-            notes: '',
-        },
-    });
+  const form = useForm<PurchaseFormData>({
+    resolver: zodResolver(purchaseSchema),
+    defaultValues: {
+      supplier_id: '',
+      purchase_date: format(new Date(), 'yyyy-MM-dd'),
+      invoice_number: '',
+      invoice_date: '',
+      transport_charges: 0,
+      notes: '',
+    },
+  });
 
-    useEffect(() => {
-        if (isEditMode && existingPurchase) {
-            form.reset({
-                supplier_id: existingPurchase.supplier_id,
-                purchase_date: existingPurchase.purchase_date,
-                invoice_number: existingPurchase.invoice_number || '',
-                invoice_date: existingPurchase.invoice_date || '',
-                transport_charges: extractTransportCharges(existingPurchase.notes),
-                notes: existingPurchase.notes || '',
-            });
+  useEffect(() => {
+    if (isEditMode && existingPurchase) {
+      form.reset({
+        supplier_id: existingPurchase.supplier_id,
+        purchase_date: existingPurchase.purchase_date,
+        invoice_number: existingPurchase.invoice_number || '',
+        invoice_date: existingPurchase.invoice_date || '',
+        transport_charges: extractTransportCharges(existingPurchase.notes),
+        notes: existingPurchase.notes || '',
+      });
 
-            if (existingPurchase.purchase_items) {
-                setItems(existingPurchase.purchase_items.map(item => ({
-                    product_id: item.product_id,
-                    product_name: item.products?.name || 'Unknown Product',
-                    quantity: Number(item.quantity),
-                    unit_price: Number(item.unit_price),
-                    tax_percent: Number(item.tax_percent || 0),
-                    discount_percent: Number(item.discount_percent || 0),
-                    tax_amount: Number(item.tax_amount || 0),
-                    discount_amount: Number(item.discount_amount || 0),
-                    total_amount: Number(item.total_amount),
-                })));
-            }
-            if (existingPurchase.bill_image_url) {
-                setExistingDriveLink(existingPurchase.bill_image_url);
-            }
-        }
-    }, [isEditMode, existingPurchase, form]);
+      if (existingPurchase.purchase_items) {
+        setItems(existingPurchase.purchase_items.map((item) => ({
+          product_id: item.product_id,
+          product_name: item.products?.name || 'Unknown Product',
+          quantity: Number(item.quantity),
+          unit_price: Number(item.unit_price),
+          tax_percent: Number(item.tax_percent || 0),
+          discount_percent: Number(item.discount_percent || 0),
+          tax_amount: Number(item.tax_amount || 0),
+          discount_amount: Number(item.discount_amount || 0),
+          total_amount: Number(item.total_amount),
+        })));
+      }
+      if (existingPurchase.bill_image_url) {
+        setExistingDriveLink(existingPurchase.bill_image_url);
+      }
+    }
+  }, [isEditMode, existingPurchase, form]);
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            setSelectedFile(e.target.files[0]);
-            setExistingDriveLink(null);
-        }
-    };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+      setExistingDriveLink(null);
+    }
+  };
 
-    const uploadFileToDrive = async (file: File, pNumber: string): Promise<string | null> => {
+  const uploadFileToDrive = async (file: File, pNumber: string): Promise<string | null> => {
+    try {
+      setIsUploading(true);
+      const formData = new FormData();
+      formData.append('file', file);
+      const safePNumber = pNumber.replace(/[^a-zA-Z0-9-]/g, '_');
+      const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      formData.append('fileName', `${safePNumber}_${safeFileName}`);
+
+      const { data, error } = await supabase.functions.invoke('upload-to-drive', {
+        body: formData,
+      });
+
+      if (error) {
+        let msg = error.message || 'Unknown error';
         try {
-            setIsUploading(true);
-            const formData = new FormData();
-            formData.append('file', file);
-            // Sanitize filename just in case
-            const safePNumber = pNumber.replace(/[^a-zA-Z0-9-]/g, '_');
-            const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-            formData.append('fileName', `${safePNumber}_${safeFileName}`);
-
-            console.log('Invoking upload-to-drive (Google Drive) for:', pNumber);
-
-            const { data, error } = await supabase.functions.invoke('upload-to-drive', {
-                body: formData,
-            });
-
-            if (error) {
-                console.error('Edge Function error:', error);
-
-                // Helper to extract clean error message
-                let msg = error.message || 'Unknown error';
-                try {
-                    const parsed = JSON.parse(msg);
-                    if (parsed.error) msg = parsed.error;
-                } catch (e) { /* ignore */ }
-
-                throw new Error(`Upload failed: ${msg}`);
-            }
-
-            if (!data?.webViewLink) {
-                console.error('Unexpected response:', data);
-                throw new Error('Upload succeeded but returned no Google Drive link');
-            }
-
-            return data.webViewLink;
-
-        } catch (error: any) {
-            console.error('Upload Error:', error);
-            toast({
-                title: 'Upload Failed',
-                description: error.message || 'Could not upload invoice to Google Drive.',
-                variant: 'destructive',
-            });
-            return null;
-        } finally {
-            setIsUploading(false);
+          const parsed = JSON.parse(msg);
+          if (parsed.error) msg = parsed.error;
+        } catch {
+          // ignore
         }
-    };
+        throw new Error(`Upload failed: ${msg}`);
+      }
 
-    const addItem = () => {
-        const product = products?.find((p) => p.id === selectedProduct);
-        const qty = Number(quantity);
-        if (!product || !quantity || qty <= 0) return;
+      if (!data?.webViewLink) {
+        throw new Error('Upload succeeded but returned no Google Drive link');
+      }
 
-        const unitPrice = product.purchase_price || 0;
-        const taxPercent = product.tax_percent || 0;
-        const discountPercent = product.discount_percent || 0;
+      return data.webViewLink;
+    } catch (error: any) {
+      toast({
+        title: 'Upload Failed',
+        description: error.message || 'Could not upload invoice to Google Drive.',
+        variant: 'destructive',
+      });
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
-        const subtotal = qty * unitPrice;
-        const discountAmount = subtotal * (discountPercent / 100);
-        const taxableAmount = subtotal - discountAmount;
-        const taxAmount = taxableAmount * (taxPercent / 100);
-        const totalAmount = taxableAmount + taxAmount;
+  const addItem = () => {
+    const product = products?.find((p) => p.id === selectedProduct);
+    const qty = Number(quantity);
+    if (!product || !quantity || qty <= 0) return;
 
-        const newItem: PurchaseItem = {
-            product_id: product.id,
-            product_name: product.name,
-            quantity: qty,
-            unit_price: unitPrice,
-            tax_percent: taxPercent,
-            discount_percent: discountPercent,
-            tax_amount: taxAmount,
-            discount_amount: discountAmount,
-            total_amount: totalAmount,
-        };
+    const unitPrice = product.purchase_price || 0;
+    const taxPercent = product.tax_percent || 0;
+    const discountPercent = product.discount_percent || 0;
 
-        setItems([...items, newItem]);
-        setSelectedProduct('');
-        setQuantity('');
-    };
+    const subtotal = qty * unitPrice;
+    const discountAmount = subtotal * (discountPercent / 100);
+    const taxableAmount = subtotal - discountAmount;
+    const taxAmount = taxableAmount * (taxPercent / 100);
+    const totalAmount = taxableAmount + taxAmount;
 
-    const removeItem = (index: number) => {
-        setItems(items.filter((_, i) => i !== index));
-    };
+    setItems([
+      ...items,
+      {
+        product_id: product.id,
+        product_name: product.name,
+        quantity: qty,
+        unit_price: unitPrice,
+        tax_percent: taxPercent,
+        discount_percent: discountPercent,
+        tax_amount: taxAmount,
+        discount_amount: discountAmount,
+        total_amount: totalAmount,
+      },
+    ]);
+    setSelectedProduct('');
+    setQuantity('');
+  };
 
-    const totals = items.reduce(
-        (acc, item) => ({
-            subtotal: acc.subtotal + item.quantity * item.unit_price,
-            discount: acc.discount + item.discount_amount,
-            tax: acc.tax + item.tax_amount,
-            total: acc.total + item.total_amount,
-        }),
-        { subtotal: 0, discount: 0, tax: 0, total: 0 }
-    );
+  const removeItem = (index: number) => {
+    setItems(items.filter((_, i) => i !== index));
+  };
 
-    const transportCharges = form.watch('transport_charges') || 0;
-    const grandTotal = totals.total + transportCharges;
+  const totals = items.reduce(
+    (acc, item) => ({
+      subtotal: acc.subtotal + item.quantity * item.unit_price,
+      discount: acc.discount + item.discount_amount,
+      tax: acc.tax + item.tax_amount,
+      total: acc.total + item.total_amount,
+    }),
+    { subtotal: 0, discount: 0, tax: 0, total: 0 }
+  );
 
-    const onSubmit = async (data: PurchaseFormData) => {
-        if (items.length === 0) return;
+  const transportCharges = form.watch('transport_charges') || 0;
+  const grandTotal = totals.total + transportCharges;
 
-        const pNumber = isEditMode ? existingPurchase!.purchase_number : purchaseNumber;
-        if (!pNumber) {
-            alert('Generating purchase number, please wait...');
-            return;
-        }
+  const handleNext = async () => {
+    if (step === 0) {
+      const valid = await form.trigger(['supplier_id', 'purchase_date']);
+      if (!valid) return;
+    }
+    if (step === 1 && items.length === 0) {
+      toast({
+        title: 'Add at least one item',
+        description: 'Select a product and quantity before continuing.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setStep((s) => Math.min(2, s + 1));
+  };
 
-        let driveLink = existingDriveLink;
-        if (selectedFile) {
-            driveLink = await uploadFileToDrive(selectedFile, pNumber);
-            if (!driveLink) return;
-        }
-
-        // Embed transport charges into notes (no DB column needed)
-        const notesWithTransport = embedTransportTag(data.notes || '', transportCharges);
-
-        const purchasePayload = {
-            purchase_number: pNumber,
-            supplier_id: data.supplier_id,
-            purchase_date: data.purchase_date,
-            invoice_number: data.invoice_number || null,
-            invoice_date: data.invoice_date || null,
-            subtotal: totals.subtotal,
-            discount_amount: totals.discount,
-            tax_amount: totals.tax,
-            total_amount: grandTotal,
-            notes: notesWithTransport || null,
-            bill_image_url: driveLink,
-            created_by: existingPurchase?.created_by || user?.id || null,
-            payment_status: existingPurchase?.payment_status || 'Unpaid',
-            paid_amount: existingPurchase?.paid_amount || 0,
-            due_date: existingPurchase?.due_date || null,
-            payment_reference: existingPurchase?.payment_reference || null,
-        };
-
-        const itemsPayload = items.map((item) => ({
-            product_id: item.product_id,
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            tax_percent: item.tax_percent,
-            discount_percent: item.discount_percent,
-            tax_amount: item.tax_amount,
-            discount_amount: item.discount_amount,
-            total_amount: item.total_amount,
-        }));
-
-        if (isEditMode) {
-            updatePurchase.mutate(
-                { id: id!, purchase: purchasePayload as any, items: itemsPayload },
-                { onSuccess: () => navigate('/purchases') }
-            );
-        } else {
-            createPurchase.mutate(
-                { purchase: purchasePayload as any, items: itemsPayload },
-                { onSuccess: () => navigate('/purchases') }
-            );
-        }
-    };
-
-    if (isEditMode && isLoadingFullPurchase) {
-        return (
-            <PageContainer title="Edit Purchase">
-                <div className="flex h-[400px] items-center justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-            </PageContainer>
-        );
+  const onSubmit = async (data: PurchaseFormData) => {
+    if (items.length === 0) {
+      toast({
+        title: 'No items added',
+        description: 'Please add at least one item in Step 2.',
+        variant: 'destructive',
+      });
+      setStep(1);
+      return;
     }
 
+    const pNumber = isEditMode ? existingPurchase!.purchase_number : purchaseNumber;
+    if (!pNumber) {
+      toast({ title: 'Generating purchase number, please wait...' });
+      return;
+    }
+
+    let driveLink = existingDriveLink;
+    if (selectedFile) {
+      driveLink = await uploadFileToDrive(selectedFile, pNumber);
+      if (!driveLink) return;
+    }
+
+    const notesWithTransport = embedTransportTag(data.notes || '', transportCharges);
+
+    const purchasePayload = {
+      purchase_number: pNumber,
+      supplier_id: data.supplier_id,
+      purchase_date: data.purchase_date,
+      invoice_number: data.invoice_number || null,
+      invoice_date: data.invoice_date || null,
+      subtotal: totals.subtotal,
+      discount_amount: totals.discount,
+      tax_amount: totals.tax,
+      total_amount: grandTotal,
+      notes: notesWithTransport || null,
+      bill_image_url: driveLink,
+      created_by: existingPurchase?.created_by || user?.id || null,
+      payment_status: existingPurchase?.payment_status || 'Unpaid',
+      paid_amount: existingPurchase?.paid_amount || 0,
+      due_date: existingPurchase?.due_date || null,
+      payment_reference: existingPurchase?.payment_reference || null,
+    };
+
+    const itemsPayload = items.map((item) => ({
+      product_id: item.product_id,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      tax_percent: item.tax_percent,
+      discount_percent: item.discount_percent,
+      tax_amount: item.tax_amount,
+      discount_amount: item.discount_amount,
+      total_amount: item.total_amount,
+    }));
+
+    if (isEditMode) {
+      updatePurchase.mutate(
+        { id: id!, purchase: purchasePayload as any, items: itemsPayload },
+        { onSuccess: () => navigate('/purchases') }
+      );
+    } else {
+      createPurchase.mutate(
+        { purchase: purchasePayload as any, items: itemsPayload },
+        { onSuccess: () => navigate('/purchases') }
+      );
+    }
+  };
+
+  if (isEditMode && isLoadingFullPurchase) {
     return (
-        <PageContainer
-            title={isEditMode ? `Edit Purchase: ${existingPurchase?.purchase_number}` : 'New Purchase Entry'}
-            actions={
-                <Button variant="outline" size="sm" onClick={() => navigate('/purchases')}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to List
-                </Button>
-            }
-        >
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <Card>
-                        <CardHeader className="py-4">
-                            <CardTitle className="text-sm font-medium">Basic Information</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <FormField
-                                control={form.control}
-                                name="supplier_id"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <div className="flex justify-between items-center mb-1">
-                                            <FormLabel>Supplier *</FormLabel>
-                                            <Dialog open={showNewSupplierDialog} onOpenChange={setShowNewSupplierDialog}>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="ghost" size="sm" className="h-6 px-2 text-primary text-xs flex items-center gap-1">
-                                                        <UserPlus size={12} />
-                                                        New
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                                                    <DialogHeader>
-                                                        <DialogTitle>Add New Supplier</DialogTitle>
-                                                    </DialogHeader>
-                                                    <SupplierForm
-                                                        onSubmit={(data) => createSupplier.mutate(data, {
-                                                            onSuccess: (newSupplier) => {
-                                                                form.setValue('supplier_id', newSupplier.id);
-                                                                setShowNewSupplierDialog(false);
-                                                            }
-                                                        })}
-                                                        onCancel={() => setShowNewSupplierDialog(false)}
-                                                        isLoading={createSupplier.isPending}
-                                                    />
-                                                </DialogContent>
-                                            </Dialog>
-                                        </div>
-                                        <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select supplier" />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                {suppliers?.filter((s) => s.is_active).map((supplier) => (
-                                                    <SelectItem key={supplier.id} value={supplier.id}>
-                                                        {supplier.company_name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="purchase_date"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Purchase Date *</FormLabel>
-                                        <FormControl>
-                                            <Input type="date" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="invoice_number"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Invoice Number</FormLabel>
-                                        <FormControl>
-                                            <Input {...field} placeholder="Supplier's invoice no." />
-                                        </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="invoice_date"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Invoice Date</FormLabel>
-                                        <FormControl>
-                                            <Input type="date" {...field} />
-                                        </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="transport_charges"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Transport Chg.</FormLabel>
-                                        <FormControl>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                placeholder="0.00"
-                                                {...field}
-                                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                            />
-                                        </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between py-4">
-                            <CardTitle className="text-sm font-medium">Item Details</CardTitle>
-                            <div className="flex gap-2">
-                                <Dialog open={showNewProductDialog} onOpenChange={setShowNewProductDialog}>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline" size="sm" className="h-8 text-xs">
-                                            <PackagePlus className="mr-2 h-3 w-3" />
-                                            Create Product
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                                        <DialogHeader>
-                                            <DialogTitle>Add New Product</DialogTitle>
-                                        </DialogHeader>
-                                        <ProductForm
-                                            onSubmit={(data) => createProduct.mutate(data, {
-                                                onSuccess: (newProduct) => {
-                                                    setSelectedProduct(newProduct.id);
-                                                    setShowNewProductDialog(false);
-                                                }
-                                            })}
-                                            onCancel={() => setShowNewProductDialog(false)}
-                                            isLoading={createProduct.isPending}
-                                        />
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="flex gap-4 items-end flex-wrap p-4 bg-muted/30 rounded-lg border border-dashed">
-                                <div className="flex-1 min-w-[300px]">
-                                    <label className="text-xs font-semibold mb-1 block uppercase tracking-wider text-muted-foreground">Select Product</label>
-                                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-                                        <SelectTrigger className="bg-background">
-                                            <SelectValue placeholder="Choose a product to add..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {products?.filter((p) => p.status === 'active').map((product) => (
-                                                <SelectItem key={product.id} value={product.id}>
-                                                    {product.name} (Pr: ₹{product.purchase_price})
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="w-32">
-                                    <label className="text-xs font-semibold mb-1 block uppercase tracking-wider text-muted-foreground">Quantity</label>
-                                    <Input
-                                        type="number"
-                                        min="1"
-                                        value={quantity}
-                                        className="bg-background"
-                                        onChange={(e) => setQuantity(e.target.value === '' ? '' : e.target.value)}
-                                    />
-                                </div>
-                                <Button type="button" onClick={addItem} disabled={!selectedProduct || !quantity} className="h-10 px-6">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Add to List
-                                </Button>
-                            </div>
-
-                            {items.length > 0 ? (
-                                <div className="rounded-md border overflow-hidden">
-                                    <Table>
-                                        <TableHeader className="bg-muted/50">
-                                            <TableRow>
-                                                <TableHead className="py-3">Product Name</TableHead>
-                                                <TableHead className="text-right py-3">Qty</TableHead>
-                                                <TableHead className="text-right py-3">Rate</TableHead>
-                                                <TableHead className="text-right py-3">Tax %</TableHead>
-                                                <TableHead className="text-right py-3">Tax Amt</TableHead>
-                                                <TableHead className="text-right py-3 font-semibold">Total</TableHead>
-                                                <TableHead className="w-[50px]"></TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {items.map((item, index) => (
-                                                <TableRow key={index} className="hover:bg-muted/20">
-                                                    <TableCell className="font-medium">{item.product_name}</TableCell>
-                                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                                    <TableCell className="text-right">₹{item.unit_price.toFixed(2)}</TableCell>
-                                                    <TableCell className="text-right text-muted-foreground">{item.tax_percent}%</TableCell>
-                                                    <TableCell className="text-right text-muted-foreground">₹{item.tax_amount.toFixed(2)}</TableCell>
-                                                    <TableCell className="text-right font-bold text-primary">₹{item.total_amount.toFixed(2)}</TableCell>
-                                                    <TableCell>
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            onClick={() => removeItem(index)}
-                                                            className="text-destructive h-8 w-8 hover:bg-destructive/10"
-                                                        >
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            ) : (
-                                <div className="py-10 text-center border-2 border-dashed rounded-lg text-muted-foreground">
-                                    No items added yet. Select a product above to get started.
-                                </div>
-                            )}
-
-                            {items.length > 0 && (
-                                <div className="flex justify-end pt-4 border-t">
-                                    <div className="w-80 space-y-3 p-4 bg-muted/20 rounded-lg">
-                                        <div className="flex justify-between text-sm text-muted-foreground">
-                                            <span>Subtotal</span>
-                                            <span className="font-medium text-foreground">₹{totals.subtotal.toFixed(2)}</span>
-                                        </div>
-                                        <div className="flex justify-between text-sm text-muted-foreground">
-                                            <span>Total GST</span>
-                                            <span className="font-medium text-foreground">₹{totals.tax.toFixed(2)}</span>
-                                        </div>
-                                        <div className="flex justify-between text-sm text-muted-foreground">
-                                            <span>Discount</span>
-                                            <span className="font-medium text-destructive">-₹{totals.discount.toFixed(2)}</span>
-                                        </div>
-                                        {transportCharges > 0 && (
-                                            <div className="flex justify-between text-sm text-muted-foreground">
-                                                <span>Transport Charges</span>
-                                                <span className="font-medium text-foreground">₹{transportCharges.toFixed(2)}</span>
-                                            </div>
-                                        )}
-                                        <div className="flex justify-between font-bold text-xl pt-2 border-t border-muted text-primary">
-                                            <span>Net Payable</span>
-                                            <span>₹{grandTotal.toFixed(2)}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Card>
-                            <CardHeader className="py-4">
-                                <CardTitle className="text-sm font-medium">Invoice Upload (Google Drive)</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="border-2 border-dashed rounded-lg p-4 bg-muted/20 flex flex-col items-center justify-center gap-2 min-h-[120px]">
-                                    {!selectedFile && !existingDriveLink ? (
-                                        <>
-                                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                                                <Upload className="h-5 w-5" />
-                                            </div>
-                                            <div className="text-center">
-                                                <p className="text-sm font-medium">Upload Supplier Invoice</p>
-                                                <p className="text-xs text-muted-foreground">PDF, JPG, or PNG</p>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => fileInputRef.current?.click()}
-                                            >
-                                                Choose File
-                                            </Button>
-                                        </>
-                                    ) : selectedFile ? (
-                                        <div className="flex items-center gap-3 w-full p-2 bg-background border rounded-md">
-                                            <FileText className="h-8 w-8 text-primary" />
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium truncate">{selectedFile.name}</p>
-                                                <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => setSelectedFile(null)}
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center gap-3 w-full p-2 bg-background border rounded-md">
-                                            <FileText className="h-8 w-8 text-green-600" />
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium truncate italic text-muted-foreground">Invoice Linked</p>
-                                                <a href={existingDriveLink!} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline font-medium">View on Google Drive</a>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => setExistingDriveLink(null)}
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    )}
-                                    <input
-                                        type="file"
-                                        ref={fileInputRef}
-                                        className="hidden"
-                                        onChange={handleFileChange}
-                                        accept="image/*,.pdf"
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader className="py-4">
-                                <CardTitle className="text-sm font-medium">Notes & Remarks</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <FormField
-                                    control={form.control}
-                                    name="notes"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormControl>
-                                                <Textarea {...field} className="min-h-[120px]" placeholder="Add any special instructions or remarks for this purchase entry..." />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div className="flex justify-end gap-4 pb-10">
-                        <Button type="button" variant="outline" size="lg" onClick={() => navigate('/purchases')} className="px-10">
-                            Cancel
-                        </Button>
-                        <Button type="submit" size="lg" disabled={items.length === 0 || createPurchase.isPending || updatePurchase.isPending || isUploading} className="px-10 shadow-lg shadow-primary/20">
-                            {(createPurchase.isPending || updatePurchase.isPending || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {isUploading ? 'Uploading to Drive...' : isEditMode ? 'Update Purchase' : 'Save Purchase Entry'}
-                        </Button>
-                    </div>
-                </form>
-            </Form>
-        </PageContainer>
+      <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col">
+        <AppHeader title="Edit Purchase" />
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#D4F53C]" />
+        </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-16 overflow-x-hidden">
+      <AppHeader title={isEditMode ? `Edit Purchase: ${existingPurchase?.purchase_number}` : 'New Purchase'} />
+
+      <div className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-8 relative">
+        {/* Ambient background orbs for frosted glassmorphism refraction */}
+        <div className="pointer-events-none absolute -top-6 -left-16 h-64 w-64 rounded-full bg-[#0187DE]/25 blur-[90px]" />
+        <div className="pointer-events-none absolute -bottom-10 -right-16 h-72 w-72 rounded-full bg-[#0B1A5C]/45 blur-[100px]" />
+
+        <div className="relative z-10 rounded-3xl border border-white/20 form-glass p-6 sm:p-8 shadow-2xl">
+          {/* Segmented Neon-Lime Progress Bar */}
+          <div className="grid grid-cols-3 gap-2 mb-6">
+            {[0, 1, 2].map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setStep(idx)}
+                aria-label={`Step ${idx + 1}`}
+                className={cn(
+                  'h-1 rounded-full transition-all',
+                  idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+                )}
+              />
+            ))}
+          </div>
+
+          {/* Centered Bold Uppercase Title */}
+          <div className="text-center mb-6">
+            <h1 className="text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-white">
+              {isEditMode ? `Edit Purchase ${existingPurchase?.purchase_number || ''}` : 'New Purchase Entry'}
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-400 mt-1">{STEP_SUBTITLES[step]}</p>
+          </div>
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Step 1: Supplier & Invoice Info */}
+              {step === 0 && (
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="supplier_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex justify-between items-center">
+                          <FormLabel className="mb-0">Supplier<span className="text-rose-400">*</span></FormLabel>
+                          <Dialog open={showNewSupplierDialog} onOpenChange={setShowNewSupplierDialog}>
+                            <DialogTrigger asChild>
+                              <button
+                                type="button"
+                                className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                              >
+                                <UserPlus className="h-3.5 w-3.5" />
+                                New Supplier
+                              </button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                              <DialogHeader>
+                                <DialogTitle>Add New Supplier</DialogTitle>
+                              </DialogHeader>
+                              <SupplierForm
+                                onSubmit={(data) =>
+                                  createSupplier.mutate(data, {
+                                    onSuccess: (newSupplier) => {
+                                      form.setValue('supplier_id', newSupplier.id);
+                                      setShowNewSupplierDialog(false);
+                                    },
+                                  })
+                                }
+                                onCancel={() => setShowNewSupplierDialog(false)}
+                                isLoading={createSupplier.isPending}
+                              />
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select supplier" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {suppliers?.filter((s) => s.is_active).map((supplier) => (
+                              <SelectItem key={supplier.id} value={supplier.id}>
+                                {supplier.company_name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="purchase_date"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Purchase Date<span className="text-rose-400">*</span></FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="invoice_number"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Supplier Invoice No. <span className="text-zinc-500">(Optional)</span></FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Supplier's invoice no." />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="invoice_date"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Invoice Date <span className="text-zinc-500">(Optional)</span></FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="transport_charges"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Transport Charges (₹)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                              className="font-mono"
+                              {...field}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2: Items & Totals */}
+              {step === 1 && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-zinc-200">
+                      Line Items<span className="text-rose-400">*</span>
+                    </span>
+                    <Dialog open={showNewProductDialog} onOpenChange={setShowNewProductDialog}>
+                      <DialogTrigger asChild>
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                        >
+                          <PackagePlus className="h-3.5 w-3.5" />
+                          Create Product
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>Add New Product</DialogTitle>
+                        </DialogHeader>
+                        <ProductForm
+                          onSubmit={(data) =>
+                            createProduct.mutate(data, {
+                              onSuccess: (newProduct) => {
+                                setSelectedProduct(newProduct.id);
+                                setShowNewProductDialog(false);
+                              },
+                            })
+                          }
+                          onCancel={() => setShowNewProductDialog(false)}
+                          isLoading={createProduct.isPending}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+
+                  <div className="flex gap-3 items-end flex-wrap p-4 rounded-2xl bg-[#0B1437]/45 border border-white/15">
+                    <div className="flex-1 min-w-[200px]">
+                      <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Select Product</label>
+                      <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a product to add..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {products?.filter((p) => p.status === 'active').map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              {product.name} (₹{product.purchase_price})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-28">
+                      <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Qty</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="0"
+                        className="font-mono"
+                        value={quantity}
+                        onChange={(e) => setQuantity(e.target.value === '' ? '' : e.target.value)}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addItem}
+                      disabled={!selectedProduct || !quantity}
+                      className="h-11 px-5 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-[#0B0F14] font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add
+                    </button>
+                  </div>
+
+                  {items.length > 0 ? (
+                    <div className="rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="border-white/10 hover:bg-transparent">
+                            <TableHead className="text-zinc-400 text-xs">Product</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Qty</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Rate</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Tax</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Total</TableHead>
+                            <TableHead className="w-[44px]"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {items.map((item, index) => (
+                            <TableRow key={index} className="border-white/5 hover:bg-white/5">
+                              <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-400">₹{item.tax_amount.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-bold font-mono text-[#D4F53C]">₹{item.total_amount.toFixed(2)}</TableCell>
+                              <TableCell>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeItem(index)}
+                                  className="text-rose-400 h-7 w-7 hover:bg-rose-500/10"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center rounded-xl border border-dashed border-white/15 text-xs text-zinc-500">
+                      No items added yet. Select a product above to get started.
+                    </div>
+                  )}
+
+                  {items.length > 0 && (
+                    <div className="rounded-xl bg-[#1A1A1D] border border-white/[0.08] p-4 space-y-2 text-xs">
+                      <div className="flex justify-between text-zinc-400">
+                        <span>Subtotal</span>
+                        <span className="font-mono text-zinc-200">₹{totals.subtotal.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-zinc-400">
+                        <span>Total GST</span>
+                        <span className="font-mono text-zinc-200">₹{totals.tax.toFixed(2)}</span>
+                      </div>
+                      {transportCharges > 0 && (
+                        <div className="flex justify-between text-zinc-400">
+                          <span>Transport Charges</span>
+                          <span className="font-mono text-zinc-200">₹{transportCharges.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-bold text-white">
+                        <span>Net Payable</span>
+                        <span className="font-mono text-[#D4F53C]">₹{grandTotal.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Step 3: Invoice Upload & Notes */}
+              {step === 2 && (
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium text-zinc-200 mb-1.5 block">
+                      Invoice Upload (Google Drive) <span className="text-zinc-500">(Optional)</span>
+                    </label>
+                    <div className="border border-dashed border-white/15 rounded-xl p-5 bg-[#222225] flex flex-col items-center justify-center gap-2.5 min-h-[120px]">
+                      {!selectedFile && !existingDriveLink ? (
+                        <>
+                          <Upload className="h-6 w-6 text-[#D4F53C]" />
+                          <div className="text-center">
+                            <p className="text-xs font-medium text-zinc-200">Upload Supplier Invoice</p>
+                            <p className="text-[11px] text-zinc-500">PDF, JPG, or PNG</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="h-9 px-4 rounded-lg bg-[#0B1A5C] hover:bg-[#132985] text-xs font-semibold text-zinc-200 transition-colors"
+                          >
+                            Choose File
+                          </button>
+                        </>
+                      ) : selectedFile ? (
+                        <div className="flex items-center gap-3 w-full p-2.5 bg-[#0E1422] border border-white/10 rounded-lg">
+                          <FileText className="h-6 w-6 text-[#D4F53C]" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-white truncate">{selectedFile.name}</p>
+                            <p className="text-[11px] text-zinc-400">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFile(null)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3 w-full p-2.5 bg-[#0E1422] border border-white/10 rounded-lg">
+                          <FileText className="h-6 w-6 text-[#D4F53C]" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-zinc-200 truncate">Invoice Linked</p>
+                            <a href={existingDriveLink!} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#D4F53C] hover:underline">
+                              View on Google Drive
+                            </a>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setExistingDriveLink(null)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        className="hidden"
+                        onChange={handleFileChange}
+                        accept="image/*,.pdf"
+                      />
+                    </div>
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Notes & Remarks <span className="text-zinc-500">(Optional)</span></FormLabel>
+                        <FormControl>
+                          <Textarea {...field} className="min-h-[100px]" placeholder="Add any special instructions or remarks..." />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
+
+              {/* 50/50 Bottom Action Row */}
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => (step > 0 ? setStep((s) => s - 1) : navigate('/purchases'))}
+                  className="h-11 rounded-xl bg-[#0B1A5C] hover:bg-[#132985] text-zinc-200 font-semibold text-sm transition-colors"
+                >
+                  {step > 0 ? 'Go Back' : 'Cancel'}
+                </button>
+
+                {step < 2 ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+                  >
+                    Continue
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={createPurchase.isPending || updatePurchase.isPending || isUploading}
+                    className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {(createPurchase.isPending || updatePurchase.isPending || isUploading) && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    <span>{isUploading ? 'Uploading...' : isEditMode ? 'Update Purchase' : 'Submit Purchase'}</span>
+                  </button>
+                )}
+              </div>
+            </form>
+          </Form>
+        </div>
+      </div>
+    </div>
+  );
 }

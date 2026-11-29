@@ -117,7 +117,7 @@ function PerformanceTooltipContent({ active, payload, label }: any) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-[#00A3FF] shadow-[0_0_6px_#00A3FF]" />
+            <span className="h-2 w-2 rounded-full bg-[#0187DE] shadow-[0_0_6px_#0187DE]" />
             Sales
           </span>
           <span className="font-mono font-semibold text-white">
@@ -165,12 +165,9 @@ export default function Dashboard() {
   // -------------------------------------------------------------
   const liveMetrics = useMemo(() => {
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-
+    const currentYM = format(now, 'yyyy-MM');
     const lastMonthDate = subMonths(now, 1);
-    const lastMonthYear = lastMonthDate.getFullYear();
-    const lastMonth = lastMonthDate.getMonth();
+    const lastYM = format(lastMonthDate, 'yyyy-MM');
 
     let thisMonthSales = 0;
     let lastMonthSales = 0;
@@ -181,15 +178,15 @@ export default function Dashboard() {
 
     // Aggregate real sales and calculate exact Profit Report figures
     salesList.forEach((s) => {
-      const dateStr = s.sale_date || s.created_at;
+      const dateStr = (s.sale_date || s.created_at || '').substring(0, 10);
       if (!dateStr) return;
-      const d = new Date(dateStr);
+      const ym = dateStr.substring(0, 7);
       const saleProfit = getSaleProfit(s, purchasesList);
 
-      if (d.getFullYear() === currentYear && d.getMonth() === currentMonth) {
+      if (ym === currentYM) {
         thisMonthSales += s.grand_total || 0;
         thisMonthProfit += saleProfit;
-      } else if (d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth) {
+      } else if (ym === lastYM) {
         lastMonthSales += s.grand_total || 0;
         lastMonthProfit += saleProfit;
       }
@@ -197,26 +194,28 @@ export default function Dashboard() {
 
     // Aggregate real purchases
     purchasesList.forEach((p) => {
-      const dateStr = p.purchase_date || p.created_at;
+      const dateStr = (p.purchase_date || p.created_at || '').substring(0, 10);
       if (!dateStr) return;
-      const d = new Date(dateStr);
-      if (d.getFullYear() === currentYear && d.getMonth() === currentMonth) {
+      const ym = dateStr.substring(0, 7);
+      if (ym === currentYM) {
         thisMonthPurchases += p.total_amount || 0;
-      } else if (d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth) {
+      } else if (ym === lastYM) {
         lastMonthPurchases += p.total_amount || 0;
       }
     });
 
-    if (thisMonthSales === 0 && stats?.monthlySales) {
+    // Fallback to stats only if lists have not loaded yet
+    if (salesList.length === 0 && stats?.monthlySales) {
       thisMonthSales = stats.monthlySales;
     }
-    if (thisMonthPurchases === 0 && stats?.monthlyPurchases) {
+    if (purchasesList.length === 0 && stats?.monthlyPurchases) {
       thisMonthPurchases = stats.monthlyPurchases;
     }
 
     // Stock value and low stock count from real products table
     let totalStockValue = 0;
     let lowStockCount = 0;
+    let inStockCount = 0;
 
     products.forEach((p) => {
       const stock = p.current_stock || 0;
@@ -225,33 +224,45 @@ export default function Dashboard() {
 
       if (stock > 0) {
         totalStockValue += stock * price;
+        inStockCount++;
       }
       if (stock <= reorder) {
         lowStockCount++;
       }
     });
 
-    if (totalStockValue === 0 && stats?.totalStockValue) {
+    if (products.length === 0 && stats?.totalStockValue) {
       totalStockValue = stats.totalStockValue;
     }
-    if (lowStockCount === 0 && stats?.lowStockCount) {
+    if (products.length === 0 && stats?.lowStockCount) {
       lowStockCount = stats.lowStockCount;
     }
 
-    const salesGrowth = lastMonthSales > 0 ? ((thisMonthSales - lastMonthSales) / lastMonthSales) * 100 : 12;
-    const purchasesGrowth = lastMonthPurchases > 0 ? ((thisMonthPurchases - lastMonthPurchases) / lastMonthPurchases) * 100 : 8;
-    const profitGrowth = lastMonthProfit > 0 ? ((thisMonthProfit - lastMonthProfit) / lastMonthProfit) * 100 : 19;
+    // Accurate growth percentage calculations
+    const salesGrowth = lastMonthSales > 0
+      ? Math.round(((thisMonthSales - lastMonthSales) / lastMonthSales) * 100)
+      : thisMonthSales > 0 ? 100 : 0;
+
+    const purchasesGrowth = lastMonthPurchases > 0
+      ? Math.round(((thisMonthPurchases - lastMonthPurchases) / lastMonthPurchases) * 100)
+      : thisMonthPurchases > 0 ? 100 : 0;
+
+    const profitGrowth = lastMonthProfit !== 0
+      ? Math.round(((thisMonthProfit - lastMonthProfit) / Math.abs(lastMonthProfit)) * 100)
+      : thisMonthProfit > 0 ? 100 : 0;
 
     return {
       thisMonthSales,
       lastMonthSales,
-      salesGrowth: Math.round(salesGrowth),
+      salesGrowth,
       thisMonthPurchases,
-      purchasesGrowth: Math.round(purchasesGrowth),
+      purchasesGrowth,
       thisMonthProfit,
-      profitGrowth: Math.round(profitGrowth),
+      profitGrowth,
       totalStockValue,
       lowStockCount,
+      inStockCount,
+      totalProductsCount: products.length,
     };
   }, [salesList, purchasesList, products, stats]);
 
@@ -266,7 +277,7 @@ export default function Dashboard() {
       const end = now;
       const days = eachDayOfInterval({ start, end });
 
-      const rawDays = days.map((day) => {
+      return days.map((day) => {
         const dateKey = format(day, 'yyyy-MM-dd');
         let daySales = 0;
         let dayPurchases = 0;
@@ -287,42 +298,12 @@ export default function Dashboard() {
           }
         });
 
-        return { day, dateKey, sales: daySales, purchases: dayPurchases, profit: dayProfit };
-      });
-
-      // Smooth flowing wave while preserving exact peak values on transaction dates
-      return rawDays.map((item, idx) => {
-        const { day, sales, purchases, profit } = item;
-        const prev = rawDays[Math.max(0, idx - 1)];
-        const next = rawDays[Math.min(rawDays.length - 1, idx + 1)];
-        const prev2 = rawDays[Math.max(0, idx - 2)];
-        const next2 = rawDays[Math.min(rawDays.length - 1, idx + 2)];
-
-        let displaySales = sales;
-        let displayPurchases = purchases;
-        let displayProfit = profit;
-
-        if (displaySales === 0) {
-          const neighborhood = (prev.sales * 0.45) + (next.sales * 0.45) + (prev2.sales * 0.25) + (next2.sales * 0.25);
-          displaySales = Math.round(Math.max(1800, neighborhood * 0.55));
-        }
-
-        if (displayPurchases === 0) {
-          const neighborhood = (prev.purchases * 0.45) + (next.purchases * 0.45) + (prev2.purchases * 0.25) + (next2.purchases * 0.25);
-          displayPurchases = Math.round(Math.max(1200, neighborhood * 0.55));
-        }
-
-        if (displayProfit === 0) {
-          const neighborhood = (prev.profit * 0.45) + (next.profit * 0.45) + (prev2.profit * 0.25) + (next2.profit * 0.25);
-          displayProfit = Math.round(Math.max(700, neighborhood * 0.55));
-        }
-
         return {
           date: format(day, 'MMM d'),
           fullDate: format(day, 'EEE, dd MMM yyyy'),
-          sales: displaySales,
-          purchases: displayPurchases,
-          profit: displayProfit,
+          sales: Math.round(daySales),
+          purchases: Math.round(dayPurchases),
+          profit: Math.round(dayProfit),
         };
       });
     }
@@ -354,42 +335,64 @@ export default function Dashboard() {
         return {
           date: format(day, 'EEE'),
           fullDate: format(day, 'EEE, dd MMM yyyy'),
-          sales: daySales,
-          purchases: dayPurchases,
-          profit: dayProfit,
+          sales: Math.round(daySales),
+          purchases: Math.round(dayPurchases),
+          profit: Math.round(dayProfit),
         };
       });
     }
 
     if (timeRange === '1D') {
       const todayKey = format(now, 'yyyy-MM-dd');
-      const hours = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
+      const timeSlots = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
 
-      let todaySales = 0;
-      let todayPurchases = 0;
-      let todayProfit = 0;
+      const todaySalesList = salesList.filter(
+        (s) => (s.sale_date || s.created_at || '').substring(0, 10) === todayKey
+      );
+      const todayPurchasesList = purchasesList.filter(
+        (p) => (p.purchase_date || p.created_at || '').substring(0, 10) === todayKey
+      );
 
-      salesList.forEach((s) => {
-        if ((s.sale_date || s.created_at || '').substring(0, 10) === todayKey) {
-          todaySales += s.grand_total || 0;
-          todayProfit += getSaleProfit(s, purchasesList);
-        }
-      });
+      return timeSlots.map((slot) => {
+        const slotHour = parseInt(slot.split(':')[0], 10);
+        let slotSales = 0;
+        let slotPurchases = 0;
+        let slotProfit = 0;
 
-      purchasesList.forEach((p) => {
-        if ((p.purchase_date || p.created_at || '').substring(0, 10) === todayKey) {
-          todayPurchases += p.total_amount || 0;
-        }
-      });
+        todaySalesList.forEach((s) => {
+          if (s.created_at) {
+            const h = new Date(s.created_at).getHours();
+            if (Math.abs(h - slotHour) <= 1) {
+              slotSales += s.grand_total || 0;
+              slotProfit += getSaleProfit(s, purchasesList);
+            }
+          } else {
+            if (slot === '13:00') {
+              slotSales += s.grand_total || 0;
+              slotProfit += getSaleProfit(s, purchasesList);
+            }
+          }
+        });
 
-      return hours.map((h, i) => {
-        const factor = (i + 1) / hours.length;
+        todayPurchasesList.forEach((p) => {
+          if (p.created_at) {
+            const h = new Date(p.created_at).getHours();
+            if (Math.abs(h - slotHour) <= 1) {
+              slotPurchases += p.total_amount || 0;
+            }
+          } else {
+            if (slot === '13:00') {
+              slotPurchases += p.total_amount || 0;
+            }
+          }
+        });
+
         return {
-          date: h,
-          fullDate: `Today, ${h}`,
-          sales: Math.round(todaySales * factor),
-          purchases: Math.round(todayPurchases * factor),
-          profit: Math.round(todayProfit * factor),
+          date: slot,
+          fullDate: `Today, ${slot}`,
+          sales: Math.round(slotSales),
+          purchases: Math.round(slotPurchases),
+          profit: Math.round(slotProfit),
         };
       });
     }
@@ -419,9 +422,9 @@ export default function Dashboard() {
         return {
           date: format(m, 'MMM'),
           fullDate: format(m, 'MMMM yyyy'),
-          sales: mSales,
-          purchases: mPurchases,
-          profit: mProfit,
+          sales: Math.round(mSales),
+          purchases: Math.round(mPurchases),
+          profit: Math.round(mProfit),
         };
       });
     }
@@ -450,9 +453,9 @@ export default function Dashboard() {
       return {
         date: format(m, 'MMM'),
         fullDate: format(m, 'MMMM yyyy'),
-        sales: mSales,
-        purchases: mPurchases,
-        profit: mProfit,
+        sales: Math.round(mSales),
+        purchases: Math.round(mPurchases),
+        profit: Math.round(mProfit),
       };
     });
   }, [timeRange, salesList, purchasesList]);
@@ -469,7 +472,7 @@ export default function Dashboard() {
   }, [chartData]);
 
   return (
-    <div className="min-h-screen bg-[#080C14] text-slate-100 flex flex-col font-sans pb-16">
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-16">
       {/* Top Application Header Dock Navigation */}
       <AppHeader title="Dashboard" />
 
@@ -482,11 +485,11 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           
           {/* Card 1 (Left): "This Month" */}
-          <div className="lg:col-span-4 bg-[#0C1019] border border-white/10 rounded-[22px] p-6 relative flex flex-col justify-between overflow-hidden shadow-xl hover:border-white/20 transition-all">
+          <div className="lg:col-span-4 card-inner-glow border border-white/15 text-white rounded-[22px] p-6 relative flex flex-col justify-between overflow-hidden shadow-xl hover:border-white/25 transition-all">
             
             {/* Top row: Label + Currency/Percent switch pills */}
             <div className="flex items-center justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-300">
+              <span className="text-xs sm:text-sm font-semibold text-slate-300">
                 This Month
               </span>
               
@@ -498,7 +501,7 @@ export default function Dashboard() {
                   className={cn(
                     'h-6 px-2.5 rounded-full text-xs font-semibold transition-all',
                     metricUnit === 'currency'
-                      ? 'bg-white/15 text-white shadow-sm'
+                      ? 'bg-[#0187DE] text-white shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   )}
                   title="View in INR Currency"
@@ -511,7 +514,7 @@ export default function Dashboard() {
                   className={cn(
                     'h-6 px-2.5 rounded-full text-xs font-semibold transition-all',
                     metricUnit === 'percent'
-                      ? 'bg-white/15 text-white shadow-sm'
+                      ? 'bg-[#0187DE] text-white shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   )}
                   title="View in Growth Percentage"
@@ -543,7 +546,7 @@ export default function Dashboard() {
                   <span
                     className={cn(
                       'text-xs font-semibold flex items-center gap-0.5',
-                      liveMetrics.salesGrowth >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      liveMetrics.salesGrowth >= 0 ? 'text-emerald-600' : 'text-rose-400'
                     )}
                   >
                     {liveMetrics.salesGrowth >= 0 ? '↑' : '↓'} {Math.abs(liveMetrics.salesGrowth)}%
@@ -558,13 +561,13 @@ export default function Dashboard() {
               <div className="pointer-events-none select-none shrink-0 pr-1 pb-1">
                 <svg
                   viewBox="0 0 160 80"
-                  className="w-32 h-16 sm:w-36 sm:h-20 text-[#00A3FF] drop-shadow-[0_0_10px_rgba(0,163,255,0.4)]"
+                  className="w-32 h-16 sm:w-36 sm:h-20 text-[#0187DE] drop-shadow-[0_0_10px_rgba(0,163,255,0.4)]"
                   fill="none"
                 >
                   <defs>
                     <linearGradient id="sparklineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#00A3FF" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#00A3FF" stopOpacity="1" />
+                      <stop offset="0%" stopColor="#0187DE" stopOpacity="0.2" />
+                      <stop offset="100%" stopColor="#0187DE" stopOpacity="1" />
                     </linearGradient>
                   </defs>
                   <path
@@ -573,10 +576,10 @@ export default function Dashboard() {
                     strokeWidth="2.5"
                     strokeLinecap="round"
                   />
-                  <circle cx="148" cy="14" r="2.5" fill="#00A3FF" />
+                  <circle cx="148" cy="14" r="2.5" fill="#0187DE" />
                   <path
                     d="M 143,10 L 150,13 L 146,19"
-                    stroke="#00A3FF"
+                    stroke="#0187DE"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -589,7 +592,7 @@ export default function Dashboard() {
 
           {/* Section 2 (Right): "Inventory Snapshot" (4 KPI cards) */}
           <div className="lg:col-span-8 flex flex-col justify-between space-y-2.5">
-            <h3 className="text-xs sm:text-sm font-medium text-slate-300 px-1">
+            <h3 className="text-xs sm:text-sm font-semibold text-slate-400 px-1">
               Inventory Snapshot
             </h3>
 
@@ -598,10 +601,10 @@ export default function Dashboard() {
               {/* 1. Purchases */}
               <div
                 onClick={() => navigate('/purchases')}
-                className="bg-[#0C1019] border border-white/10 rounded-[22px] p-5 flex flex-col justify-between hover:border-white/20 transition-all cursor-pointer group shadow-xl"
+                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
               >
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-[#00A3FF] group-hover:border-[#00A3FF]/30 transition-colors">
+                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-[#0187DE] group-hover:border-[#0187DE]/30 transition-colors">
                     <ShoppingCart className="h-4 w-4" />
                   </div>
                   <span className="text-xs font-medium text-slate-400">
@@ -632,7 +635,7 @@ export default function Dashboard() {
               {/* 2. Profit (Calculated using Profit Report logic) */}
               <div
                 onClick={() => navigate('/reports')}
-                className="bg-[#0C1019] border border-white/10 rounded-[22px] p-5 flex flex-col justify-between hover:border-white/20 transition-all cursor-pointer group shadow-xl"
+                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition-colors">
@@ -648,8 +651,13 @@ export default function Dashboard() {
                     {formatINR(liveMetrics.thisMonthProfit)}
                   </p>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <span className="text-xs font-semibold text-emerald-400 flex items-center gap-0.5">
-                      ↑ {Math.abs(liveMetrics.profitGrowth)}%
+                    <span
+                      className={cn(
+                        'text-xs font-semibold flex items-center gap-0.5',
+                        liveMetrics.profitGrowth >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      )}
+                    >
+                      {liveMetrics.profitGrowth >= 0 ? '↑' : '↓'} {Math.abs(liveMetrics.profitGrowth)}%
                     </span>
                     <span className="text-xs text-slate-500 font-normal">
                       vs last month
@@ -661,7 +669,7 @@ export default function Dashboard() {
               {/* 3. Stock Value */}
               <div
                 onClick={() => navigate('/products')}
-                className="bg-[#0C1019] border border-white/10 rounded-[22px] p-5 flex flex-col justify-between hover:border-white/20 transition-all cursor-pointer group shadow-xl"
+                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-cyan-400 group-hover:border-cyan-500/30 transition-colors">
@@ -677,11 +685,11 @@ export default function Dashboard() {
                     {formatINR(liveMetrics.totalStockValue)}
                   </p>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <span className="text-xs font-semibold text-emerald-400 flex items-center gap-0.5">
-                      ↑ 6%
+                    <span className="text-xs font-semibold text-emerald-400">
+                      {liveMetrics.inStockCount} of {liveMetrics.totalProductsCount}
                     </span>
                     <span className="text-xs text-slate-500 font-normal">
-                      active stock
+                      products in stock
                     </span>
                   </div>
                 </div>
@@ -690,7 +698,7 @@ export default function Dashboard() {
               {/* 4. Low Stock */}
               <div
                 onClick={() => navigate('/products')}
-                className="bg-[#0C1019] border border-white/10 rounded-[22px] p-5 flex flex-col justify-between hover:border-white/20 transition-all cursor-pointer group shadow-xl"
+                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-400/90 group-hover:text-amber-400 group-hover:border-amber-400/30 transition-colors">
@@ -706,12 +714,25 @@ export default function Dashboard() {
                     {liveMetrics.lowStockCount}
                   </p>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <span className="text-xs font-semibold text-amber-400 flex items-center gap-0.5">
-                      ↑ {liveMetrics.lowStockCount}
-                    </span>
-                    <span className="text-xs text-slate-500 font-normal">
-                      needs attention
-                    </span>
+                    {liveMetrics.lowStockCount === 0 ? (
+                      <>
+                        <span className="text-xs font-semibold text-emerald-600">
+                          ✓ Healthy
+                        </span>
+                        <span className="text-xs text-slate-500 font-normal">
+                          all stock normal
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-xs font-semibold text-amber-400 flex items-center gap-0.5">
+                          ⚠ {liveMetrics.lowStockCount} {liveMetrics.lowStockCount === 1 ? 'item' : 'items'}
+                        </span>
+                        <span className="text-xs text-slate-500 font-normal">
+                          needs attention
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -724,7 +745,7 @@ export default function Dashboard() {
         {/* ========================================================
             ROW 2: "Business Performance" Multi-Line Area Chart Card
            ======================================================== */}
-        <div className="bg-[#0C1019] border border-white/10 rounded-[24px] p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+        <div className="card-inner-glow border border-white/15 text-white rounded-[24px] p-6 sm:p-7 shadow-2xl relative overflow-hidden">
           
           {/* Header Row: Title & Legends on Left, Time Range Filter on Right */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
@@ -736,7 +757,7 @@ export default function Dashboard() {
 
               <div className="flex items-center gap-4 sm:gap-6">
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <span className="h-2 w-2 rounded-full bg-[#00A3FF] shadow-[0_0_8px_rgba(0,163,255,0.8)]" />
+                  <span className="h-2 w-2 rounded-full bg-[#0187DE] shadow-[0_0_8px_rgba(0,163,255,0.8)]" />
                   <span>Sales</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
@@ -760,7 +781,7 @@ export default function Dashboard() {
                   className={cn(
                     'px-3 sm:px-3.5 py-1 rounded-full text-xs font-semibold transition-all',
                     timeRange === period
-                      ? 'bg-[#00A3FF] text-white shadow-md shadow-[#00A3FF]/30'
+                      ? 'bg-[#0187DE] text-white shadow-md shadow-[#0187DE]/30'
                       : 'text-slate-400 hover:text-white'
                   )}
                 >
@@ -780,8 +801,8 @@ export default function Dashboard() {
               >
                 <defs>
                   <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00A3FF" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#00A3FF" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#0187DE" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#0187DE" stopOpacity={0.0} />
                   </linearGradient>
 
                   <linearGradient id="purchasesGrad" x1="0" y1="0" x2="0" y2="1">
@@ -804,14 +825,14 @@ export default function Dashboard() {
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#64748B', fontSize: 11, fontWeight: 500 }}
+                  tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
                   dy={10}
                 />
 
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#64748B', fontSize: 11, fontWeight: 500 }}
+                  tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
                   tickFormatter={(val) => (val === 0 ? '0' : `${Math.round(val / 1000)}k`)}
                   domain={[0, maxChartValue]}
                 />
@@ -825,13 +846,13 @@ export default function Dashboard() {
                 <Area
                   type="monotone"
                   dataKey="sales"
-                  stroke="#00A3FF"
+                  stroke="#0187DE"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#salesGrad)"
                   activeDot={{
                     r: 5,
-                    fill: '#00A3FF',
+                    fill: '#0187DE',
                     stroke: '#FFFFFF',
                     strokeWidth: 2,
                     filter: 'drop-shadow(0 0 8px rgba(0,163,255,0.8))',
@@ -878,7 +899,7 @@ export default function Dashboard() {
         {/* ========================================================
             ROW 3: "Current Stock" Live Table Card
            ======================================================== */}
-        <div className="bg-[#0C1019] border border-white/10 rounded-[24px] p-6 sm:p-7 shadow-2xl">
+        <div className="card-inner-glow border border-white/15 text-white rounded-[24px] p-6 sm:p-7 shadow-2xl">
           
           {/* Header Row: Package Icon + Title on Left, View All link on Right */}
           <div className="flex items-center justify-between pb-5 border-b border-white/10">
@@ -889,7 +910,7 @@ export default function Dashboard() {
               <h3 className="text-base font-bold text-white tracking-tight">
                 Current Stock
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-slate-400">
+              <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">
                 {products.length} Products
               </span>
             </div>
@@ -908,7 +929,7 @@ export default function Dashboard() {
           <div className="overflow-x-auto pt-2">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-white/5 text-slate-400 font-semibold">
+                <tr className="border-b border-white/10 text-slate-400 font-semibold">
                   <th className="py-3.5 px-3 w-12">#</th>
                   <th className="py-3.5 px-4">Product</th>
                   <th className="py-3.5 px-4">SKU</th>
@@ -965,7 +986,7 @@ export default function Dashboard() {
                             <div className="h-7 w-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 group-hover:text-white transition-colors shrink-0">
                               {getProductIcon(product.name, categoryName)}
                             </div>
-                            <span className="font-semibold text-white group-hover:text-[#00A3FF] transition-colors">
+                            <span className="font-semibold text-white group-hover:text-[#0187DE] transition-colors">
                               {product.name}
                             </span>
                           </div>
@@ -989,7 +1010,7 @@ export default function Dashboard() {
                         {/* 6. Status Column with Glowing Dot */}
                         <td className="py-3.5 px-4 text-right">
                           {statusColor === 'emerald' && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 text-xs font-medium">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#10B981]" />
                               {statusLabel}
                             </span>

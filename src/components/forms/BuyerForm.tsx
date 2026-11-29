@@ -1,8 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useEffect } from 'react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -17,6 +16,7 @@ import {
 import { Buyer, BuyerInput } from '@/hooks/useBuyers';
 import { useNextBuyerCode } from '@/hooks/useInvoiceSequence';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const buyerSchema = z.object({
   buyer_code: z.string().min(1, 'Buyer code is required'),
@@ -44,8 +44,15 @@ interface BuyerFormProps {
   onCancel: () => void;
 }
 
+const STEP_SUBTITLES = [
+  'Enter customer company details and primary contact.',
+  'Set billing, delivery addresses and city location.',
+  'Configure payment terms, credit limit and visibility.',
+];
+
 export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormProps) {
   const { data: nextBuyerCode } = useNextBuyerCode();
+  const [step, setStep] = useState(0);
 
   const form = useForm<BuyerFormData>({
     resolver: zodResolver(buyerSchema),
@@ -67,12 +74,19 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
     },
   });
 
-  // Set the buyer code when creating a new buyer
   useEffect(() => {
     if (!buyer && nextBuyerCode) {
       form.setValue('buyer_code', nextBuyerCode);
     }
   }, [buyer, nextBuyerCode, form]);
+
+  const handleNext = async () => {
+    if (step === 0) {
+      const valid = await form.trigger(['buyer_code', 'company_name', 'email']);
+      if (!valid) return;
+    }
+    setStep((s) => Math.min(2, s + 1));
+  };
 
   const handleSubmit = (data: BuyerFormData) => {
     onSubmit({
@@ -95,212 +109,265 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        {/* Basic Info */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="buyer_code"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Buyer Code *</FormLabel>
-                <FormControl>
-                  <Input {...field} disabled={!!buyer} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="company_name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Company Name *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="contact_person"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contact Person</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="phone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Phone</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input type="email" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="gst_no"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>GST Number</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
+        {/* Segmented Neon-Lime Progress Bar */}
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setStep(idx)}
+              aria-label={`Step ${idx + 1}`}
+              className={cn(
+                'h-1 rounded-full transition-all',
+                idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+              )}
+            />
+          ))}
         </div>
 
-        {/* Addresses */}
-        <div className="space-y-4">
-          <h3 className="text-sm font-medium">Addresses</h3>
-          <FormField
-            control={form.control}
-            name="billing_address"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Billing Address</FormLabel>
-                <FormControl>
-                  <Textarea placeholder="Billing address" {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="delivery_address"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Delivery Address</FormLabel>
-                <FormControl>
-                  <Textarea placeholder="Delivery address (if different)" {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <p className="text-xs text-zinc-400 text-center">{STEP_SUBTITLES[step]}</p>
+
+        {/* Step 1: Identity & Contact */}
+        {step === 0 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="buyer_code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Code<span className="text-rose-400">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="CUS-001" className="font-mono" {...field} disabled={!!buyer} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="company_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name<span className="text-rose-400">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Kumar Industries" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="contact_person"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contact Person</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Primary contact name" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+91 98765 43210" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email <span className="text-zinc-500">(Optional)</span></FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="accounts@company.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="gst_no"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>GST Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="33AAAAA0000A1Z5" className="font-mono uppercase" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Addresses */}
+        {step === 1 && (
+          <div className="space-y-4">
             <FormField
               control={form.control}
-              name="city"
+              name="billing_address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>City</FormLabel>
+                  <FormLabel>Billing Address</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Textarea placeholder="Registered billing address" className="min-h-[76px]" {...field} />
                   </FormControl>
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="state"
+              name="delivery_address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>State</FormLabel>
+                  <FormLabel>Delivery Address <span className="text-zinc-500">(Optional)</span></FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Textarea placeholder="Shipping address (if different)" className="min-h-[76px]" {...field} />
                   </FormControl>
                 </FormItem>
               )}
             />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>City</FormLabel>
+                    <FormControl>
+                      <Input placeholder="City" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="state"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>State</FormLabel>
+                    <FormControl>
+                      <Input placeholder="State" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="pincode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pincode</FormLabel>
+                    <FormControl>
+                      <Input placeholder="600001" className="font-mono" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: Credit & Status */}
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="payment_terms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Payment Terms</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Net 30" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="credit_limit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Credit Limit (₹)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <FormField
               control={form.control}
-              name="pincode"
+              name="is_active"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Pincode</FormLabel>
+                <FormItem className="flex items-center justify-between rounded-xl border border-white/[0.12] bg-white/[0.06] backdrop-blur-md p-3.5">
+                  <div>
+                    <FormLabel className="mb-0.5">Active Customer</FormLabel>
+                    <p className="text-[11px] text-zinc-400">
+                      Inactive customers won't appear in invoice selections
+                    </p>
+                  </div>
                   <FormControl>
-                    <Input {...field} />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                 </FormItem>
               )}
             />
           </div>
-        </div>
+        )}
 
-        {/* Payment Terms */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="payment_terms"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Payment Terms</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g., Net 30" {...field} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="credit_limit"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Credit Limit (₹)</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    {...field}
-                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        </div>
+        {/* 50/50 Bottom Action Row */}
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => (step > 0 ? setStep((s) => s - 1) : onCancel())}
+            className="h-11 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white backdrop-blur-md font-semibold text-sm transition-colors"
+          >
+            {step > 0 ? 'Go Back' : 'Cancel'}
+          </button>
 
-        <FormField
-          control={form.control}
-          name="is_active"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#161922] p-4">
-              <div>
-                <FormLabel className="text-sm font-semibold text-white mb-0">Active Status</FormLabel>
-                <p className="text-xs text-slate-400">
-                  Inactive buyers won't appear in invoice selections
-                </p>
-              </div>
-              <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-            </FormItem>
+          {step < 2 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+            >
+              Continue
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{buyer ? 'Update Customer' : 'Submit Customer'}</span>
+            </button>
           )}
-        />
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {buyer ? 'Update' : 'Create'} Buyer
-          </Button>
         </div>
       </form>
     </Form>

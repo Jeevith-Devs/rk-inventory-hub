@@ -82,7 +82,7 @@ const FormLabel = React.forwardRef<
     <Label
       ref={ref}
       className={cn(
-        "text-xs sm:text-sm font-semibold tracking-wide text-slate-200 block mb-1.5",
+        "text-xs font-medium text-zinc-200 block mb-1.5",
         error && "text-rose-400",
         className
       )}

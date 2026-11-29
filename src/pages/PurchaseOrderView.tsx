@@ -1,48 +1,43 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { usePurchaseOrder } from '@/hooks/usePurchaseOrders';
 import { POTemplate } from '@/components/POTemplate';
+import { PrintFloatingBar } from '@/components/layout/PrintFloatingBar';
 
 export default function PurchaseOrderView() {
-    const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { data: po } = usePurchaseOrder(id || '');
 
-    if (!id) {
-        return (
-            <div className="flex h-full items-center justify-center">
-                <p className="text-lg text-muted-foreground">Invalid Purchase Order ID</p>
-            </div>
-        );
-    }
-
-    const handlePrint = () => {
-        window.print();
-    };
-
+  if (!id) {
     return (
-        <div className="h-full flex flex-col bg-muted/30">
-            {/* Header - Hidden when printing */}
-            <div className="no-print bg-background border-b px-4 py-3 flex items-center justify-between">
-                <Button
-                    variant="ghost"
-                    onClick={() => navigate('/purchase-orders')}
-                    className="flex items-center gap-2"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    Back to Purchase Orders
-                </Button>
-                <Button onClick={handlePrint} className="flex items-center gap-2">
-                    <Printer className="h-4 w-4" />
-                    Print / Download PDF
-                </Button>
-            </div>
-
-            {/* PO Template */}
-            <div className="flex-1 overflow-auto p-4 sm:p-8">
-                <div className="max-w-[210mm] mx-auto shadow-lg bg-white rounded-sm ring-1 ring-border">
-                    <POTemplate poId={id} />
-                </div>
-            </div>
-        </div>
+      <div className="flex h-full items-center justify-center p-8 bg-[#0B0F14]">
+        <p className="text-lg text-slate-400">Invalid Purchase Order ID</p>
+      </div>
     );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0B0F14] print:bg-white">
+      {/* PO Template */}
+      <div className="print:p-0 p-2 sm:p-4 md:p-6 lg:p-8 pb-56 print:pb-0 overflow-x-auto">
+        <div className="max-w-[210mm] mx-auto shadow-lg bg-white rounded-sm overflow-hidden">
+          <POTemplate poId={id} />
+        </div>
+      </div>
+
+      {/* Floating Bottom Action Dock */}
+      <PrintFloatingBar
+        docType="Purchase Order"
+        docNumber={po?.po_number}
+        status={po?.payment_term || 'Standard'}
+        fromName="RK Enterprises"
+        toName={po?.suppliers?.company_name || 'Vendor'}
+        amount={po?.grand_total}
+        issuedDate={po?.po_date}
+        onBack={() => navigate('/purchase-orders')}
+        onEdit={() => navigate(`/purchase-orders/edit/${id}`)}
+        onPrint={() => window.print()}
+      />
+    </div>
+  );
 }

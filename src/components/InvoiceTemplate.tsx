@@ -66,9 +66,10 @@ interface InvoiceCopyProps {
   company: any;
   basicAmount: number;
   totalTax: number;
+  isLast?: boolean;
 }
 
-function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, totalTax }: InvoiceCopyProps) {
+function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, totalTax, isLast }: InvoiceCopyProps) {
   const copyLabels = {
     original: 'ORIGINAL COPY',
     duplicate: 'DUPLICATE COPY',
@@ -77,9 +78,9 @@ function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, tota
   };
 
   return (
-    <div className="w-full bg-white text-black mx-auto print:scale-100 print:bg-white print:text-black page-break-after" style={{ width: '210mm', minHeight: '297mm', padding: '10mm', boxSizing: 'border-box' }}>
+    <div className={`invoice-print-root w-full bg-white text-black mx-auto print:scale-100 print:bg-white print:text-black ${isLast ? '' : 'page-break-after'}`} style={{ width: '210mm', minHeight: '286mm', padding: '8mm', boxSizing: 'border-box', fontFamily: "'Segoe UI', sans-serif" }}>
       {/* Header Section */}
-      <div className="border-4 border-black mb-0 flex flex-col min-h-[275mm] h-full">
+      <div className="border-4 border-black mb-0 flex flex-col min-h-[268mm] h-full">
         {/* Top Company Info */}
         <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start print:items-start p-2 border-b-2 border-black gap-2 sm:gap-4 print:gap-2">
           <div className="flex-1 w-full sm:w-auto print:w-auto">
@@ -323,7 +324,12 @@ function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, tota
       {/* Print Styles */}
       <style>{`
         @page {
-          page-break-after: always;
+          size: A4 portrait;
+          margin: 0;
+        }
+        .invoice-print-root,
+        .invoice-print-root * {
+          font-family: 'Segoe UI', sans-serif !important;
         }
         @media print {
           * {
@@ -331,6 +337,7 @@ function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, tota
             print-color-adjust: exact !important;
             background: white !important;
             color: black !important;
+            font-family: 'Segoe UI', sans-serif !important;
           }
           .page-break-after {
             page-break-after: always;
@@ -350,15 +357,10 @@ function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, tota
           .no-print {
             display: none !important;
           }
-          @page {
-            size: A4;
-            margin: 0;
-            background: white;
-          }
           .print\\:scale-100 {
             transform: scale(1) !important;
             width: 210mm !important;
-            min-height: 297mm !important;
+            min-height: 286mm !important;
           }
           .print\\:flex-row {
             flex-direction: row !important;
@@ -505,7 +507,7 @@ export function InvoiceTemplate({ saleId }: InvoiceTemplateProps) {
 
   return (
     <>
-      {copyTypes.map((copyType) => (
+      {copyTypes.map((copyType, index) => (
         <InvoiceCopy
           key={copyType}
           saleId={saleId}
@@ -515,6 +517,7 @@ export function InvoiceTemplate({ saleId }: InvoiceTemplateProps) {
           company={company}
           basicAmount={basicAmount}
           totalTax={totalTax}
+          isLast={index === copyTypes.length - 1}
         />
       ))}
     </>

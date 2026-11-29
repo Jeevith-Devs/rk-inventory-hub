@@ -28,9 +28,11 @@ import {
 } from '@/components/ui/dialog';
 import { Product, ProductInput, useCategories } from '@/hooks/useProducts';
 import { useSuppliers, useCreateSupplier, type SupplierInput } from '@/hooks/useSuppliers';
-import { useNextSupplierCode, useNextProductCode } from '@/hooks/useInvoiceSequence';
+import { useNextProductCode } from '@/hooks/useInvoiceSequence';
+import { SupplierForm } from '@/components/forms/SupplierForm';
 import { Loader2, Plus, UserPlus } from 'lucide-react';
 import { Constants } from '@/integrations/supabase/types';
+import { cn } from '@/lib/utils';
 
 const productSchema = z.object({
   product_code: z.string().min(1, 'Product code is required'),
@@ -51,28 +53,7 @@ const productSchema = z.object({
   status: z.enum(['active', 'inactive']).default('active'),
 });
 
-const supplierSchema = z.object({
-  supplier_code: z.string().min(1, 'Supplier code is required'),
-  company_name: z.string().min(1, 'Company name is required'),
-  contact_person: z.string().optional(),
-  address: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  pincode: z.string().optional(),
-  phone: z.string().optional(),
-  email: z.string().email('Invalid email').optional().or(z.literal('')),
-  gst_no: z.string().optional(),
-  pan_no: z.string().optional(),
-  bank_name: z.string().optional(),
-  bank_account_no: z.string().optional(),
-  bank_ifsc: z.string().optional(),
-  bank_branch: z.string().optional(),
-  notes: z.string().optional(),
-  is_active: z.boolean().default(true),
-});
-
 type ProductFormData = z.infer<typeof productSchema>;
-type SupplierFormData = z.infer<typeof supplierSchema>;
 
 interface ProductFormProps {
   product?: Product;
@@ -81,12 +62,19 @@ interface ProductFormProps {
   onCancel: () => void;
 }
 
+const STEP_SUBTITLES = [
+  'Enter product SKU code, name and specifications.',
+  'Assign category, default supplier, unit and stock levels.',
+  'Configure purchase/selling rates and GST percentages.',
+];
+
 export function ProductForm({ product, onSubmit, isLoading, onCancel }: ProductFormProps) {
   const { data: categories } = useCategories();
   const { data: suppliers } = useSuppliers();
   const createSupplier = useCreateSupplier();
   const { data: nextProductCode } = useNextProductCode();
 
+  const [step, setStep] = useState(0);
   const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false);
 
   const form = useForm<ProductFormData>({
@@ -111,12 +99,19 @@ export function ProductForm({ product, onSubmit, isLoading, onCancel }: ProductF
     },
   });
 
-  // Set the product code when dialog opens for new products
   useEffect(() => {
     if (!product && nextProductCode) {
       form.setValue('product_code', nextProductCode);
     }
   }, [product, nextProductCode, form]);
+
+  const handleNext = async () => {
+    if (step === 0) {
+      const valid = await form.trigger(['product_code', 'name']);
+      if (!valid) return;
+    }
+    setStep((s) => Math.min(2, s + 1));
+  };
 
   const handleSubmit = (data: ProductFormData) => {
     onSubmit({
@@ -147,466 +142,63 @@ export function ProductForm({ product, onSubmit, isLoading, onCancel }: ProductF
     if (totalTax !== form.getValues('tax_percent')) {
       form.setValue('tax_percent', totalTax);
     }
-  }, [watchCgst, watchSgst]);
+  }, [watchCgst, watchSgst, form]);
 
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        {/* Basic Info */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="product_code"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Product Code *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Product Name *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description</FormLabel>
-              <FormControl>
-                <Textarea {...field} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FormField
-            control={form.control}
-            name="category_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Category</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {categories?.map((cat) => (
-                      <SelectItem key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="default_supplier_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Default Supplier</FormLabel>
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <Select onValueChange={(value) => {
-                      if (value === '__new__') {
-                        setShowNewSupplierDialog(true);
-                      } else {
-                        field.onChange(value);
-                      }
-                    }} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select supplier" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__new__" className="bg-blue-50">
-                          <div className="flex items-center gap-2">
-                            <UserPlus className="h-4 w-4" />
-                            Add New Supplier
-                          </div>
-                        </SelectItem>
-                        {suppliers?.map((sup) => (
-                          <SelectItem key={sup.id} value={sup.id}>
-                            {sup.company_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setShowNewSupplierDialog(true)}
-                    title="Add New Supplier"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="unit"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Unit</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {Constants.public.Enums.unit_type.map((unit) => (
-                      <SelectItem key={unit} value={unit}>
-                        {unit}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormItem>
-            )}
-          />
-        </div>
-
-        {/* Pricing */}
-        <div className="space-y-4">
-          <h3 className="text-sm font-medium">Pricing</h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <FormField
-              control={form.control}
-              name="hsn_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>HSN Code</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="purchase_price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Purchase Price (₹)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="selling_price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Selling Price (₹)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="cgst_percent"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>CGST %</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="sgst_percent"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>SGST %</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="tax_percent"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Total Tax %</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      {...field}
-                      disabled
-                      className="bg-muted"
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-
-        {/* Status */}
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {product ? 'Update' : 'Create'} Product
-          </Button>
-        </div>
-
-        {/* New Supplier Dialog */}
-        <NewSupplierDialog
-          open={showNewSupplierDialog}
-          onOpenChange={setShowNewSupplierDialog}
-          onSupplierCreated={(supplierId) => {
-            form.setValue('default_supplier_id', supplierId);
-            setShowNewSupplierDialog(false);
-          }}
-          isLoading={createSupplier.isPending}
-        />
-      </form>
-    </Form>
-  );
-}
-
-interface NewSupplierDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSupplierCreated: (supplierId: string) => void;
-  isLoading: boolean;
-}
-
-function NewSupplierDialog({
-  open,
-  onOpenChange,
-  onSupplierCreated,
-  isLoading,
-}: NewSupplierDialogProps) {
-  const createSupplier = useCreateSupplier();
-  const { data: nextSupplierCode } = useNextSupplierCode();
-
-  const supplierForm = useForm<SupplierFormData>({
-    resolver: zodResolver(supplierSchema),
-    defaultValues: {
-      supplier_code: '',
-      company_name: '',
-      contact_person: '',
-      address: '',
-      city: '',
-      state: '',
-      pincode: '',
-      phone: '',
-      email: '',
-      gst_no: '',
-      pan_no: '',
-      bank_name: '',
-      bank_account_no: '',
-      bank_ifsc: '',
-      bank_branch: '',
-      notes: '',
-      is_active: true,
-    },
-  });
-
-  // Set the supplier code when dialog opens
-  useEffect(() => {
-    if (open && nextSupplierCode) {
-      supplierForm.setValue('supplier_code', nextSupplierCode);
-    }
-  }, [open, nextSupplierCode, supplierForm]);
-
-  const handleSubmit = (data: SupplierFormData) => {
-    const supplierInput: SupplierInput = {
-      supplier_code: data.supplier_code,
-      company_name: data.company_name,
-      is_active: data.is_active,
-      contact_person: data.contact_person || null,
-      address: data.address || null,
-      city: data.city || null,
-      state: data.state || null,
-      pincode: data.pincode || null,
-      phone: data.phone || null,
-      email: data.email || null,
-      gst_no: data.gst_no || null,
-      pan_no: data.pan_no || null,
-      bank_name: data.bank_name || null,
-      bank_account_no: data.bank_account_no || null,
-      bank_ifsc: data.bank_ifsc || null,
-      bank_branch: data.bank_branch || null,
-      notes: data.notes || null,
-    };
-
-    createSupplier.mutate(supplierInput, {
+  const handleCreateSupplier = (data: SupplierInput) => {
+    createSupplier.mutate(data, {
       onSuccess: (newSupplier) => {
-        supplierForm.reset();
-        onSupplierCreated(newSupplier.id);
+        form.setValue('default_supplier_id', newSupplier.id);
+        setShowNewSupplierDialog(false);
       },
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Add New Supplier</DialogTitle>
-        </DialogHeader>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
+        {/* Segmented Neon-Lime Progress Bar */}
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setStep(idx)}
+              aria-label={`Step ${idx + 1}`}
+              className={cn(
+                'h-1 rounded-full transition-all',
+                idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+              )}
+            />
+          ))}
+        </div>
 
-        <Form {...supplierForm}>
-          <form onSubmit={supplierForm.handleSubmit(handleSubmit)} className="space-y-4">
-            {/* Basic Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <p className="text-xs text-zinc-400 text-center">{STEP_SUBTITLES[step]}</p>
+
+        {/* Step 1: Identity */}
+        {step === 0 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <FormField
-                control={supplierForm.control}
-                name="supplier_code"
+                control={form.control}
+                name="product_code"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Supplier Code *</FormLabel>
+                    <FormLabel>Product Code<span className="text-rose-400">*</span></FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input placeholder="PRD-001" className="font-mono" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
-                control={supplierForm.control}
-                name="company_name"
+                control={form.control}
+                name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company Name *</FormLabel>
+                    <FormLabel>Product Name<span className="text-rose-400">*</span></FormLabel>
                     <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={supplierForm.control}
-                name="contact_person"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Contact Person</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={supplierForm.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="tel" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={supplierForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="email" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={supplierForm.control}
-                name="gst_no"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>GST No</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
+                      <Input placeholder='e.g. 3" Brown Tape 50 Mtr' {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -614,176 +206,342 @@ function NewSupplierDialog({
               />
             </div>
 
-            {/* Address Info */}
-            <div className="space-y-4">
-              <h4 className="font-medium text-sm">Address Information</h4>
-              <FormField
-                control={supplierForm.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} rows={2} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <FormField
-                  control={supplierForm.control}
-                  name="city"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>City</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={supplierForm.control}
-                  name="state"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>State</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={supplierForm.control}
-                  name="pincode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pincode</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            {/* Tax Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={supplierForm.control}
-                name="pan_no"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>PAN No</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {/* Bank Info */}
-            <div className="space-y-4">
-              <h4 className="font-medium text-sm">Bank Information</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={supplierForm.control}
-                  name="bank_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Bank Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={supplierForm.control}
-                  name="bank_account_no"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Account No</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={supplierForm.control}
-                  name="bank_ifsc"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>IFSC Code</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={supplierForm.control}
-                  name="bank_branch"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Branch</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            {/* Notes */}
             <FormField
-              control={supplierForm.control}
-              name="notes"
+              control={form.control}
+              name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes</FormLabel>
+                  <FormLabel>Description <span className="text-zinc-500">(Optional)</span></FormLabel>
                   <FormControl>
-                    <Textarea {...field} rows={2} />
+                    <Textarea placeholder="Specifications, dimensions, or notes..." className="min-h-[96px]" {...field} />
                   </FormControl>
-                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
+
+        {/* Step 2: Classification & Stock */}
+        {step === 1 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="category_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories?.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="unit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Unit</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Constants.public.Enums.unit_type.map((unit) => (
+                          <SelectItem key={unit} value={unit}>
+                            {unit}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="default_supplier_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Default Supplier</FormLabel>
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select
+                        onValueChange={(value) => {
+                          if (value === '__new__') {
+                            setShowNewSupplierDialog(true);
+                          } else {
+                            field.onChange(value);
+                          }
+                        }}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select supplier" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="__new__" className="text-[#D4F53C] font-semibold">
+                            <div className="flex items-center gap-2">
+                              <UserPlus className="h-4 w-4" />
+                              Add New Supplier
+                            </div>
+                          </SelectItem>
+                          {suppliers?.map((sup) => (
+                            <SelectItem key={sup.id} value={sup.id}>
+                              {sup.company_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-11 w-11 rounded-xl border-white/[0.12] bg-white/[0.06] backdrop-blur-md hover:bg-white/10 shrink-0"
+                      onClick={() => setShowNewSupplierDialog(true)}
+                      title="Add New Supplier"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </FormItem>
               )}
             />
 
-            {/* Actions */}
-            <div className="flex justify-end gap-3 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  supplierForm.reset();
-                  onOpenChange(false);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Add Supplier & Select
-              </Button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <FormField
+                control={form.control}
+                name="current_stock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Current Stock</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="reorder_level"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reorder Level</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
             </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          </div>
+        )}
+
+        {/* Step 3: Pricing & Tax */}
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <FormField
+                control={form.control}
+                name="hsn_code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>HSN Code</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. 3919" className="font-mono" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="purchase_price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Purchase Price (₹)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="selling_price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Selling Price (₹)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <FormField
+                control={form.control}
+                name="cgst_percent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>CGST %</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="sgst_percent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>SGST %</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="font-mono"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="tax_percent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Total Tax %</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        {...field}
+                        disabled
+                        className="font-mono text-[#D4F53C] font-bold"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* 50/50 Bottom Action Row */}
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => (step > 0 ? setStep((s) => s - 1) : onCancel())}
+            className="h-11 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white backdrop-blur-md font-semibold text-sm transition-colors"
+          >
+            {step > 0 ? 'Go Back' : 'Cancel'}
+          </button>
+
+          {step < 2 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+            >
+              Continue
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{product ? 'Update Product' : 'Submit Product'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Inline New Supplier Dialog */}
+        <Dialog open={showNewSupplierDialog} onOpenChange={setShowNewSupplierDialog}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Supplier</DialogTitle>
+            </DialogHeader>
+            <SupplierForm
+              onSubmit={handleCreateSupplier}
+              isLoading={createSupplier.isPending}
+              onCancel={() => setShowNewSupplierDialog(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      </form>
+    </Form>
   );
 }

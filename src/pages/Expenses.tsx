@@ -1,6 +1,4 @@
-import { useState, useEffect } from 'react';
-import { PageContainer } from '@/components/layout/PageContainer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,28 +22,27 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
 } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { usePurchases } from '@/hooks/usePurchases';
 import { useSales } from '@/hooks/useSales';
 import { format, startOfMonth, endOfMonth, isWithinInterval, parseISO } from 'date-fns';
 import {
-  TrendingUp,
-  TrendingDown,
   Plus,
   Trash2,
-  Calendar,
-  IndianRupee,
-  Calculator,
-  ArrowUpRight,
-  ArrowDownRight,
-  Tag,
   FileSpreadsheet,
   Download,
+  Search,
+  Table as TableIcon,
+  LayoutList,
+  ArrowLeft,
+  ArrowUpRight,
+  Loader2,
+  FileText,
 } from 'lucide-react';
 import { exportFinancialYearToExcel } from '@/lib/excelExport';
+import { cn } from '@/lib/utils';
+import { AppHeader } from '@/components/layout/AppHeader';
 
 interface OtherExpense {
   id: string;
@@ -69,33 +66,39 @@ const CATEGORIES = [
 
 const PAYMENT_MODES = ['Cash', 'UPI', 'NEFT / Bank Transfer', 'Credit Card', 'Cheque'];
 
+function formatINR(amount: number | null | undefined): string {
+  const val = amount || 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(val);
+}
+
 export default function Expenses() {
   const { toast } = useToast();
   const { data: purchases, isLoading: isLoadingPurchases } = usePurchases();
   const { data: sales, isLoading: isLoadingSales } = useSales();
 
-  // Date Filters (Default: start and end of current month)
   const [startDate, setStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'sale' | 'purchase' | 'other'>('all');
+  const [viewMode, setViewMode] = useState<'master-detail' | 'table'>('master-detail');
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'list' | 'detail'>('list');
 
-  // Table Filters
-  const [filterType, setFilterType] = useState<string>('all');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
-
-  // Other Expenses state (stored in localStorage)
   const [otherExpenses, setOtherExpenses] = useState<OtherExpense[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedFY, setSelectedFY] = useState('FY 2026-27');
 
-  // New expense form fields
   const [expenseDate, setExpenseDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [expenseCategory, setExpenseCategory] = useState('');
   const [expenseDescription, setExpenseDescription] = useState('');
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expensePaymentMode, setExpensePaymentMode] = useState('Cash');
 
-  // Load from localStorage
   useEffect(() => {
     const stored = localStorage.getItem('rk_other_expenses');
     if (stored) {
@@ -107,13 +110,11 @@ export default function Expenses() {
     }
   }, []);
 
-  // Save to localStorage helper
   const saveExpenses = (updated: OtherExpense[]) => {
     setOtherExpenses(updated);
     localStorage.setItem('rk_other_expenses', JSON.stringify(updated));
   };
 
-  // Add a new expense
   const handleAddExpense = (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(expenseAmount);
@@ -135,36 +136,24 @@ export default function Expenses() {
       paymentMode: expensePaymentMode,
     };
 
-    const updated = [newExpense, ...otherExpenses];
-    saveExpenses(updated);
+    saveExpenses([newExpense, ...otherExpenses]);
     setIsDialogOpen(false);
-
-    // Reset Form
     setExpenseDate(format(new Date(), 'yyyy-MM-dd'));
     setExpenseCategory('');
     setExpenseDescription('');
     setExpenseAmount('');
     setExpensePaymentMode('Cash');
 
-    toast({
-      title: 'Expense Added',
-      description: 'The expense has been successfully logged.',
-    });
+    toast({ title: 'Expense Added', description: 'The expense has been successfully logged.' });
   };
 
-  // Delete an expense
   const handleDeleteExpense = (id: string) => {
     if (window.confirm('Are you sure you want to delete this expense?')) {
-      const updated = otherExpenses.filter((exp) => exp.id !== id);
-      saveExpenses(updated);
-      toast({
-        title: 'Expense Deleted',
-        description: 'The expense entry has been removed.',
-      });
+      saveExpenses(otherExpenses.filter((exp) => exp.id !== id));
+      toast({ title: 'Expense Deleted', description: 'The expense entry has been removed.' });
     }
   };
 
-  // Export Excel for Financial Year
   const handleExportExcel = () => {
     let startStr = '';
     let endStr = '';
@@ -182,482 +171,557 @@ export default function Expenses() {
         endStr = '2025-03-31';
         break;
     }
-    
-    exportFinancialYearToExcel(
-      selectedFY,
-      startStr,
-      endStr,
-      sales || [],
-      purchases || [],
-      otherExpenses
-    );
-    
+
+    exportFinancialYearToExcel(selectedFY, startStr, endStr, sales || [], purchases || [], otherExpenses);
     setIsExportDialogOpen(false);
-    toast({
-      title: 'Excel Exported',
-      description: `Successfully exported report for ${selectedFY}.`,
-    });
+    toast({ title: 'Excel Exported', description: `Successfully exported report for ${selectedFY}.` });
   };
 
-  // ─── Data Aggregation ──────────────────────────────────────────────────
-
-  // Filter Purchases by date range
   const filteredPurchases = (purchases || []).filter((p) =>
-    isWithinInterval(parseISO(p.purchase_date), {
-      start: parseISO(startDate),
-      end: parseISO(endDate),
-    })
+    isWithinInterval(parseISO(p.purchase_date), { start: parseISO(startDate), end: parseISO(endDate) })
   );
 
-  // Filter Sales by date range
   const filteredSales = (sales || []).filter((s) =>
-    isWithinInterval(parseISO(s.sale_date), {
-      start: parseISO(startDate),
-      end: parseISO(endDate),
-    })
+    isWithinInterval(parseISO(s.sale_date), { start: parseISO(startDate), end: parseISO(endDate) })
   );
 
-  // Filter Other Expenses by date range
   const filteredOtherExpenses = otherExpenses.filter((exp) =>
-    isWithinInterval(parseISO(exp.date), {
-      start: parseISO(startDate),
-      end: parseISO(endDate),
-    })
+    isWithinInterval(parseISO(exp.date), { start: parseISO(startDate), end: parseISO(endDate) })
   );
 
-  // Totals calculations
   const totalSales = filteredSales.reduce((sum, s) => sum + (s.grand_total || 0), 0);
   const totalPurchases = filteredPurchases.reduce((sum, p) => sum + (p.total_amount || 0), 0);
   const totalOther = filteredOtherExpenses.reduce((sum, exp) => sum + exp.amount, 0);
   const netBalance = totalSales - totalPurchases - totalOther;
 
-  // ─── Combined Chronological Ledger ──────────────────────────────────────
+  const sortedLedger = useMemo(() => {
+    const entries = [
+      ...filteredSales.map((s) => ({
+        id: `sale-${s.id}`,
+        rawId: s.id,
+        date: s.sale_date,
+        type: 'sale' as const,
+        reference: s.invoice_number,
+        description: `Sale to ${s.buyers?.company_name || 'Customer'}`,
+        category: 'Inventory Sale',
+        paymentMode: s.payment_mode || 'Credit',
+        amount: s.grand_total || 0,
+      })),
+      ...filteredPurchases.map((p) => ({
+        id: `purchase-${p.id}`,
+        rawId: p.id,
+        date: p.purchase_date,
+        type: 'purchase' as const,
+        reference: p.purchase_number,
+        description: `Purchase from ${p.suppliers?.company_name || 'Supplier'}`,
+        category: 'Inventory Purchase',
+        paymentMode: 'Credit',
+        amount: -(p.total_amount || 0),
+      })),
+      ...filteredOtherExpenses.map((exp) => ({
+        id: `other-${exp.id}`,
+        rawId: exp.id,
+        date: exp.date,
+        type: 'other' as const,
+        reference: 'EXP-' + exp.id.slice(0, 4).toUpperCase(),
+        description: exp.description,
+        category: exp.category,
+        paymentMode: exp.paymentMode,
+        amount: -exp.amount,
+      })),
+    ];
 
-  interface LedgerEntry {
-    id: string;
-    date: string;
-    type: 'purchase' | 'sale' | 'other';
-    reference: string;
-    description: string;
-    category: string;
-    paymentMode: string;
-    amount: number; // Positive for Income, Negative for Expense
-  }
+    const q = search.toLowerCase();
+    return entries
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .filter((entry) => {
+        if (filterType !== 'all' && entry.type !== filterType) return false;
+        if (
+          search &&
+          !entry.reference.toLowerCase().includes(q) &&
+          !entry.description.toLowerCase().includes(q) &&
+          !entry.category.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+  }, [filteredSales, filteredPurchases, filteredOtherExpenses, filterType, search]);
 
-  const ledgerEntries: LedgerEntry[] = [
-    ...filteredSales.map((s) => ({
-      id: s.id,
-      date: s.sale_date,
-      type: 'sale' as const,
-      reference: s.invoice_number,
-      description: `Sale to ${s.buyers?.company_name || 'Customer'}`,
-      category: 'Inventory Sale',
-      paymentMode: s.payment_mode || 'Credit',
-      amount: s.grand_total || 0,
-    })),
-    ...filteredPurchases.map((p) => ({
-      id: p.id,
-      date: p.purchase_date,
-      type: 'purchase' as const,
-      reference: p.purchase_number,
-      description: `Purchase from ${p.suppliers?.company_name || 'Supplier'}`,
-      category: 'Inventory Purchase',
-      paymentMode: 'Credit', // Supabase purchases schema doesn't store mode directly
-      amount: -(p.total_amount || 0),
-    })),
-    ...filteredOtherExpenses.map((exp) => ({
-      id: exp.id,
-      date: exp.date,
-      type: 'other' as const,
-      reference: 'EXP-' + exp.id.slice(0, 4).toUpperCase(),
-      description: exp.description,
-      category: exp.category,
-      paymentMode: exp.paymentMode,
-      amount: -exp.amount,
-    })),
-  ];
-
-  // Sort by date (descending)
-  const sortedLedger = ledgerEntries
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .filter((entry) => {
-      // Filter by Type
-      if (filterType !== 'all' && entry.type !== filterType) return false;
-      // Filter by Category
-      if (filterCategory !== 'all' && entry.category !== filterCategory) return false;
-      return true;
-    });
+  const currentSelected = useMemo(() => {
+    if (!sortedLedger.length) return undefined;
+    if (selectedEntryId) {
+      const found = sortedLedger.find((e) => e.id === selectedEntryId);
+      if (found) return found;
+    }
+    return sortedLedger[0];
+  }, [sortedLedger, selectedEntryId]);
 
   const isLoading = isLoadingPurchases || isLoadingSales;
 
   return (
-    <PageContainer
-      title="Expense & Profit Calculator"
-      actions={
-        <div className="flex gap-2">
-          {/* Export Financial Year Dialog */}
-          <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="flex items-center gap-1.5">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                Export FY Excel
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Export Financial Year Report</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Select Financial Year
-                  </label>
-                  <Select value={selectedFY} onValueChange={setSelectedFY}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="FY 2026-27">FY 2026-27 (Apr 2026 - Mar 2027)</SelectItem>
-                      <SelectItem value="FY 2025-26">FY 2025-26 (Apr 2025 - Mar 2026)</SelectItem>
-                      <SelectItem value="FY 2024-25">FY 2024-25 (Apr 2024 - Mar 2025)</SelectItem>
-                    </SelectContent>
-                  </Select>
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-16">
+      <AppHeader title="Expense Calculator" />
+
+      <div className="flex-1 max-w-[1750px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+        {/* Top Search, Date Range & Action Bar */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-[200px] max-w-md">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search reference, party, or category..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap ml-auto">
+            <div className="w-36">
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-9 rounded-full bg-[#121826] border-white/10 text-xs px-3"
+              />
+            </div>
+            <span className="text-xs text-slate-500">to</span>
+            <div className="w-36">
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="h-9 rounded-full bg-[#121826] border-white/10 text-xs px-3"
+              />
+            </div>
+
+            <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
+              <DialogTrigger asChild>
+                <button
+                  type="button"
+                  className="h-9 px-3.5 rounded-full bg-[#121826] border border-white/10 hover:border-white/30 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all hover:bg-white/5 shrink-0"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#D4F53C]" />
+                  <span className="hidden sm:inline">Export FY</span>
+                </button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Export Financial Year</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pt-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-zinc-200">Select Financial Year</label>
+                    <Select value={selectedFY} onValueChange={setSelectedFY}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="FY 2026-27">FY 2026-27 (Apr 2026 - Mar 2027)</SelectItem>
+                        <SelectItem value="FY 2025-26">FY 2025-26 (Apr 2025 - Mar 2026)</SelectItem>
+                        <SelectItem value="FY 2024-25">FY 2024-25 (Apr 2024 - Mar 2025)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    Generates an Excel spreadsheet containing a financial summary and chronological ledger.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsExportDialogOpen(false)}
+                      className="h-11 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white font-semibold text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportExcel}
+                      className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download
+                    </button>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  This will generate an Excel spreadsheet containing a detailed financial summary and a chronological transaction ledger for the selected Indian Financial Year.
-                </p>
-                <DialogFooter className="pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsExportDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleExportExcel} className="flex items-center gap-1.5">
-                    <Download className="h-4 w-4" />
-                    Download Excel
-                  </Button>
-                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'master-detail' ? 'table' : 'master-detail')}
+              className="h-9 px-3.5 rounded-full bg-[#121826] border border-white/10 hover:border-white/30 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all hover:bg-white/5 shrink-0"
+            >
+              {viewMode === 'master-detail' ? <TableIcon className="h-3.5 w-3.5" /> : <LayoutList className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{viewMode === 'master-detail' ? 'Table View' : 'Split View'}</span>
+            </button>
+
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <button
+                  type="button"
+                  className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Expense</span>
+                </button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[440px]">
+                <DialogHeader>
+                  <DialogTitle>Add Other Expense</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleAddExpense} className="space-y-4 pt-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-zinc-200">Date</label>
+                    <Input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-zinc-200">Category</label>
+                    <Select value={expenseCategory} onValueChange={setExpenseCategory}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-zinc-200">Description</label>
+                    <Input
+                      value={expenseDescription}
+                      onChange={(e) => setExpenseDescription(e.target.value)}
+                      placeholder="e.g. Monthly office rent"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-zinc-200">Amount (₹)</label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="font-mono"
+                        value={expenseAmount}
+                        onChange={(e) => setExpenseAmount(e.target.value)}
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-zinc-200">Payment Mode</label>
+                      <Select value={expensePaymentMode} onValueChange={setExpensePaymentMode}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PAYMENT_MODES.map((m) => (
+                            <SelectItem key={m} value={m}>
+                              {m}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsDialogOpen(false)}
+                      className="h-11 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white font-semibold text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm"
+                    >
+                      Save Expense
+                    </button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        {/* Summary Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Sales Income</span>
+            <span className="text-lg sm:text-xl font-extrabold font-mono text-emerald-400 mt-0.5 block">{formatINR(totalSales)}</span>
+          </div>
+          <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Purchases Cost</span>
+            <span className="text-lg sm:text-xl font-extrabold font-mono text-white mt-0.5 block">{formatINR(totalPurchases)}</span>
+          </div>
+          <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Other Expenses</span>
+            <span className="text-lg sm:text-xl font-extrabold font-mono text-amber-400 mt-0.5 block">{formatINR(totalOther)}</span>
+          </div>
+          <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#D4F53C] block">Net Cashflow</span>
+            <span className={cn('text-lg sm:text-xl font-extrabold font-mono mt-0.5 block', netBalance >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+              {formatINR(netBalance)}
+            </span>
+          </div>
+        </div>
+
+        {/* Split View */}
+        {viewMode === 'master-detail' ? (
+          <div className="bg-white text-slate-900 rounded-[28px] sm:rounded-[32px] p-4 sm:p-7 shadow-2xl border border-slate-200">
+            <div className="flex flex-col gap-3 pb-5 sm:pb-6 border-b border-slate-100">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                  Cashflow & Expense Ledger
+                  <span className="ml-2 text-xs sm:text-sm font-semibold text-slate-400">({sortedLedger.length})</span>
+                </h2>
+
+                <div className="flex items-center bg-[#0B1437] p-1 rounded-full shadow-md overflow-x-auto no-scrollbar">
+                  {[
+                    { key: 'all', label: 'All' },
+                    { key: 'sale', label: 'Sales' },
+                    { key: 'purchase', label: 'Purchases' },
+                    { key: 'other', label: 'Other Expenses' },
+                  ].map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => {
+                        setFilterType(t.key as any);
+                        setSelectedEntryId(null);
+                      }}
+                      className={cn(
+                        'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
+                        filterType === t.key ? 'bg-[#D4F53C] text-slate-950 font-extrabold' : 'text-slate-400 hover:text-white'
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </DialogContent>
-          </Dialog>
 
-          {/* Add Expense Dialog */}
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" />
-                Add Other Expense
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Log Custom Expense</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleAddExpense} className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Date *</label>
-                  <Input
-                    type="date"
-                    value={expenseDate}
-                    onChange={(e) => setExpenseDate(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Category *</label>
-                  <Select value={expenseCategory} onValueChange={setExpenseCategory} required>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CATEGORIES.map((cat) => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount (₹) *</label>
-                  <Input
-                    type="number"
-                    placeholder="0.00"
-                    value={expenseAmount}
-                    onChange={(e) => setExpenseAmount(e.target.value)}
-                    min="0.01"
-                    step="0.01"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Mode</label>
-                  <Select value={expensePaymentMode} onValueChange={setExpensePaymentMode}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PAYMENT_MODES.map((mode) => (
-                        <SelectItem key={mode} value={mode}>
-                          {mode}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description / Note *</label>
-                  <Input
-                    type="text"
-                    placeholder="e.g. Office rent payment for May"
-                    value={expenseDescription}
-                    onChange={(e) => setExpenseDescription(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <DialogFooter className="pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">Log Expense</Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-      }
-    >
-      {/* Date Filter Row */}
-      <div className="flex flex-wrap gap-4 mb-6 items-end p-4 bg-card rounded-lg border">
-        <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">From Date</label>
-          <Input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">To Date</label>
-          <Input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <div className="text-xs text-muted-foreground self-center mt-4">
-          Calculated dynamically for selected dates.
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4 mb-6">
-        <Card className="bg-emerald-50/40 dark:bg-emerald-950/10 border-emerald-200/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
-              Total Revenue (Sales)
-            </CardTitle>
-            <ArrowUpRight className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-              ₹{totalSales.toLocaleString()}
+              <div className="lg:hidden flex items-center p-1 bg-slate-100 rounded-2xl w-full">
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('list')}
+                  className={cn(
+                    'flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5',
+                    mobileTab === 'list' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600'
+                  )}
+                >
+                  <LayoutList className="h-3.5 w-3.5" />
+                  <span>Entries ({sortedLedger.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('detail')}
+                  className={cn(
+                    'flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5',
+                    mobileTab === 'detail' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600'
+                  )}
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Details</span>
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              From {filteredSales.length} Sales invoices
-            </p>
-          </CardContent>
-        </Card>
 
-        <Card className="bg-rose-50/40 dark:bg-rose-950/10 border-rose-200/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-rose-800 dark:text-rose-300">
-              Purchase Expenses
-            </CardTitle>
-            <ArrowDownRight className="h-4 w-4 text-rose-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-rose-700 dark:text-rose-400">
-              ₹{totalPurchases.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              From {filteredPurchases.length} purchase orders
-            </p>
-          </CardContent>
-        </Card>
+            <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+              {/* Left List */}
+              <div className={cn('lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto pr-1', mobileTab === 'detail' ? 'hidden lg:block' : 'block')}>
+                {isLoading ? (
+                  <div className="py-16 text-center text-slate-400">
+                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#0187DE]" />
+                  </div>
+                ) : sortedLedger.length === 0 ? (
+                  <div className="py-16 text-center text-slate-400 border border-dashed rounded-3xl p-8">
+                    <p className="text-sm font-medium text-slate-600">No entries in this period</p>
+                  </div>
+                ) : (
+                  sortedLedger.map((entry) => {
+                    const isSelected = currentSelected?.id === entry.id;
+                    return (
+                      <div
+                        key={entry.id}
+                        onClick={() => {
+                          setSelectedEntryId(entry.id);
+                          setMobileTab('detail');
+                        }}
+                        className={cn(
+                          'p-3 sm:p-3.5 px-4 rounded-full flex items-center justify-between gap-3 transition-all cursor-pointer select-none',
+                          isSelected ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
+                        )}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className={cn('text-xs sm:text-sm font-bold truncate', isSelected ? 'text-white' : 'text-slate-900')}>
+                            {entry.description}
+                          </p>
+                          <p className={cn('text-[11px] font-mono truncate mt-0.5', isSelected ? 'text-slate-300' : 'text-slate-500')}>
+                            {entry.reference} • {format(parseISO(entry.date), 'dd MMM yyyy')}
+                          </p>
+                        </div>
 
-        <Card className="bg-amber-50/40 dark:bg-amber-950/10 border-amber-200/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-amber-800 dark:text-amber-300">
-              Other Expenses
-            </CardTitle>
-            <TrendingDown className="h-4 w-4 text-amber-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-700 dark:text-amber-400">
-              ₹{totalOther.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              From {filteredOtherExpenses.length} manual logs
-            </p>
-          </CardContent>
-        </Card>
+                        <div className="shrink-0">
+                          <span className={cn('px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize', isSelected ? 'bg-white text-slate-950' : 'text-slate-600')}>
+                            {entry.type}
+                          </span>
+                        </div>
 
-        <Card className={netBalance >= 0 
-          ? "bg-primary/5 border-primary/20" 
-          : "bg-red-50/40 border-red-200"
-        }>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className={`text-sm font-medium ${netBalance >= 0 ? 'text-primary' : 'text-red-800'}`}>
-              Net Margin (P&L)
-            </CardTitle>
-            <TrendingUp className={`h-4 w-4 ${netBalance >= 0 ? 'text-primary' : 'text-red-600'}`} />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              ₹{netBalance.toLocaleString()}
-            </div>
-            <div className="mt-1">
-              <Badge variant={netBalance >= 0 ? 'default' : 'destructive'} className="text-[10px] py-0 px-2">
-                {totalSales > 0 ? ((netBalance / totalSales) * 100).toFixed(1) : '0.0'}% Net Profit Margin
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                        <div className="text-right shrink-0">
+                          <p className={cn(
+                            'text-xs sm:text-sm font-extrabold font-mono',
+                            entry.amount >= 0
+                              ? isSelected ? 'text-[#D4F53C]' : 'text-emerald-600'
+                              : isSelected ? 'text-rose-400' : 'text-rose-600'
+                          )}>
+                            {entry.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(entry.amount))}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
 
-      {/* Ledger Table Section */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-semibold">Unified Cash flow & Ledger</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              A breakdown of Purchases, Sales, and other logged expenditures.
-            </p>
+              {/* Right Detail Card */}
+              <div className={cn('lg:col-span-7', mobileTab === 'list' ? 'hidden lg:block' : 'block')}>
+                {currentSelected ? (
+                  <div className="card-inner-glow text-white rounded-[28px] p-5 sm:p-7 border border-white/15 shadow-2xl flex flex-col justify-between min-h-[500px]">
+                    <div className="lg:hidden flex items-center justify-between pb-3.5 border-b border-white/10 mb-3">
+                      <button
+                        type="button"
+                        onClick={() => setMobileTab('list')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-semibold"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back to list</span>
+                      </button>
+                      <span className="text-xs text-slate-400 font-mono">{currentSelected.reference}</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-5 border-b border-white/10">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Reference</span>
+                        <p className="text-lg font-extrabold font-mono text-white mt-1">{currentSelected.reference}</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">{format(parseISO(currentSelected.date), 'dd MMM yyyy')}</p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Category</span>
+                        <p className="text-sm font-bold text-white mt-1 truncate">{currentSelected.category}</p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Payment Mode</span>
+                        <p className="text-sm font-bold text-white mt-1">{currentSelected.paymentMode}</p>
+                      </div>
+                    </div>
+
+                    <div className="py-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="bg-[#131926] border border-white/5 rounded-2xl p-4 flex flex-col justify-between min-h-[100px]">
+                        <div className="flex items-center justify-between">
+                          <span className={cn('text-lg font-extrabold font-mono', currentSelected.amount >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                            {currentSelected.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(currentSelected.amount))}
+                          </span>
+                          <ArrowUpRight className="h-4 w-4 text-slate-400" />
+                        </div>
+                        <span className="text-xs text-slate-400 mt-2">
+                          {currentSelected.amount >= 0 ? 'Cash Inflow' : 'Cash Outflow'}
+                        </span>
+                      </div>
+
+                      <div className="bg-[#131926] border border-white/5 rounded-2xl p-4 flex flex-col justify-between min-h-[100px]">
+                        <span className="text-xs font-semibold text-white">{currentSelected.description}</span>
+                        <span className="text-[11px] text-slate-400 mt-2 capitalize">Type: {currentSelected.type}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Period Net Cashflow</span>
+                        <span className="text-lg font-extrabold font-mono text-white">{formatINR(netBalance)}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {currentSelected.type === 'other' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteExpense(currentSelected.rawId)}
+                            className="h-10 w-10 rounded-full bg-[#181D29] border border-white/10 hover:border-red-500/40 text-slate-400 hover:text-red-400 flex items-center justify-center"
+                            title="Delete Expense"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setIsDialogOpen(true)}
+                          className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide flex items-center gap-1.5"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add Expense</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-[480px] rounded-[28px] bg-[#0D152B] border border-white/10 flex items-center justify-center text-slate-500 text-sm">
+                    Select an entry from the list to preview details
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-          {/* Table Filters */}
-          <div className="flex gap-3">
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-36 h-9">
-                <SelectValue placeholder="All Types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="sale">Sales</SelectItem>
-                <SelectItem value="purchase">Purchase</SelectItem>
-                <SelectItem value="other">Other Expense</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={filterCategory} onValueChange={setFilterCategory}>
-              <SelectTrigger className="w-48 h-9">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="Inventory Sale">Inventory Sale</SelectItem>
-                <SelectItem value="Inventory Purchase">Inventory Purchase</SelectItem>
-                {CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading ledger transactions...</div>
-          ) : sortedLedger.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No transactions match the selected dates/filters.
-            </div>
-          ) : (
-            <div className="rounded-md border overflow-hidden">
+        ) : (
+          /* Table View */
+          <div className="bg-[#0D152B] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-28">Date</TableHead>
-                    <TableHead className="w-32">Type</TableHead>
-                    <TableHead className="w-36">Reference</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="w-48">Category</TableHead>
-                    <TableHead className="w-36">Payment Mode</TableHead>
-                    <TableHead className="text-right w-36">Amount</TableHead>
-                    <TableHead className="w-16 text-center">Action</TableHead>
+                  <TableRow className="border-white/10 hover:bg-transparent">
+                    <TableHead className="text-slate-400">Date</TableHead>
+                    <TableHead className="text-slate-400">Reference</TableHead>
+                    <TableHead className="text-slate-400">Description</TableHead>
+                    <TableHead className="text-slate-400">Category</TableHead>
+                    <TableHead className="text-slate-400">Mode</TableHead>
+                    <TableHead className="text-slate-400 text-right">Amount</TableHead>
+                    <TableHead className="text-slate-400 text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedLedger.map((entry) => {
-                    const isIncome = entry.amount > 0;
-                    return (
-                      <TableRow key={entry.id}>
-                        <TableCell className="font-medium whitespace-nowrap">
-                          {format(parseISO(entry.date), 'dd/MM/yyyy')}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={
-                              entry.type === 'sale'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : entry.type === 'purchase'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }
+                  {sortedLedger.map((entry) => (
+                    <TableRow key={entry.id} className="border-white/5 hover:bg-white/5">
+                      <TableCell className="text-xs text-slate-300">{format(parseISO(entry.date), 'dd/MM/yyyy')}</TableCell>
+                      <TableCell className="font-mono text-xs font-bold text-white">{entry.reference}</TableCell>
+                      <TableCell className="text-xs text-slate-200">{entry.description}</TableCell>
+                      <TableCell className="text-xs text-slate-300">{entry.category}</TableCell>
+                      <TableCell className="text-xs text-slate-300">{entry.paymentMode}</TableCell>
+                      <TableCell className={cn('text-right text-xs font-extrabold font-mono', entry.amount >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                        {entry.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(entry.amount))}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {entry.type === 'other' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-white/10"
+                            onClick={() => handleDeleteExpense(entry.rawId)}
                           >
-                            {entry.type === 'sale'
-                              ? 'Sales'
-                              : entry.type === 'purchase'
-                              ? 'Purchase'
-                              : 'Other Expense'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs whitespace-nowrap">
-                          {entry.reference}
-                        </TableCell>
-                        <TableCell className="max-w-xs truncate" title={entry.description}>
-                          {entry.description}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Tag className="h-3 w-3" />
-                            <span className="truncate max-w-[150px]">{entry.category}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs">{entry.paymentMode}</TableCell>
-                        <TableCell className={`text-right font-bold whitespace-nowrap ${isIncome ? 'text-green-600' : 'text-red-600'}`}>
-                          {isIncome ? '+' : '-'}₹{Math.abs(entry.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {entry.type === 'other' ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-red-600"
-                              onClick={() => handleDeleteExpense(entry.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
-          )}
-        </CardContent>
-      </Card>
-    </PageContainer>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

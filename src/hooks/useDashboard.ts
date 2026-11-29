@@ -18,7 +18,7 @@ export const useDashboardStats = () => {
     queryKey: ['dashboard-stats'],
     queryFn: async (): Promise<DashboardStats> => {
       const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      const startOfMonthDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
       // Get counts
       const [
@@ -35,10 +35,10 @@ export const useDashboardStats = () => {
         supabase.from('suppliers').select('*', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('buyers').select('*', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('products').select('current_stock, purchase_price, reorder_level').eq('status', 'active'),
-        supabase.from('purchases').select('total_amount').gte('created_at', startOfMonth),
-        supabase.from('sales').select('grand_total').gte('created_at', startOfMonth),
-        supabase.from('purchases').select('*, suppliers(company_name)').order('created_at', { ascending: false }).limit(5),
-        supabase.from('sales').select('*, buyers(company_name)').order('created_at', { ascending: false }).limit(5),
+        supabase.from('purchases').select('total_amount, purchase_date').gte('purchase_date', startOfMonthDate),
+        supabase.from('sales').select('grand_total, sale_date').gte('sale_date', startOfMonthDate),
+        supabase.from('purchases').select('*, suppliers(company_name)').order('purchase_date', { ascending: false }).limit(5),
+        supabase.from('sales').select('*, buyers(company_name)').order('sale_date', { ascending: false }).limit(5),
       ]);
 
       // Calculate total stock value and low stock count
