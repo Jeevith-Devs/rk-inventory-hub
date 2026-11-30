@@ -13,16 +13,8 @@ import {
   IndianRupee,
   Calculator,
   Settings,
-  LogOut,
-  Menu,
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from '@/components/ui/sheet';
 import {
   Dock,
   DockIcon,
@@ -30,6 +22,7 @@ import {
   DockLabel,
 } from '@/components/motion-primitives/dock';
 import { cn } from '@/lib/utils';
+import { HamburgerMenuOverlay } from '@/components/lightswind/hamburger-menu-overlay';
 import { MobileArcNav } from '@/components/layout/MobileArcNav';
 
 interface AppHeaderProps {
@@ -54,7 +47,6 @@ const headerNavIcons = [
 ];
 
 export function AppHeader({ title }: AppHeaderProps) {
-  const { user, userRole, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -115,41 +107,34 @@ export function AppHeader({ title }: AppHeaderProps) {
           </Dock>
         </div>
 
-        {/* Right Section: Mobile Hamburger Trigger + User Profile */}
-        <div className="flex items-center gap-2 shrink-0">
-
-          {/* Mobile Navigation Drawer Trigger (lg:hidden) */}
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                className="lg:hidden h-9 w-9 rounded-full bg-[#121826] border border-white/10 hover:border-white/25 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
-                aria-label="Open mobile navigation menu"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-            </SheetTrigger>
-            <SheetContent
-              side="right"
-              className="w-[88vw] max-w-[360px] bg-[#0B0F14]/75 backdrop-blur-2xl border-l border-white/20 text-white p-0 flex flex-col shadow-2xl z-50 overflow-hidden"
-            >
-              <MobileArcNav
-                items={headerNavIcons}
-                currentPath={location.pathname}
-                onNavigate={(url) => {
-                  navigate(url);
-                  setMobileMenuOpen(false);
-                }}
-                onSignOut={() => {
-                  signOut();
-                  setMobileMenuOpen(false);
-                }}
-              />
-            </SheetContent>
-          </Sheet>
-        </div>
-
+        {/* Right Section: Mobile Hamburger Menu Overlay with MobileArcNav (lg:hidden) */}
+        <div className="lg:hidden flex items-center shrink-0 w-10 h-9">
+          <HamburgerMenuOverlay
+            open={mobileMenuOpen}
+            onOpenChange={setMobileMenuOpen}
+            buttonTop="26px"
+            buttonRight="28px"
+            buttonSize="md"
+            buttonColor="#121826"
+            buttonClassName="border border-white/15 hover:border-white/30 shadow-lg"
+            overlayBackground="#0B0F14"
+            textColor="#ffffff"
+            animationDuration={0.5}
+            enableBlur={true}
+            zIndex={60}
+          >
+          <MobileArcNav
+            items={headerNavIcons}
+            currentPath={location.pathname}
+            onNavigate={(url) => {
+              navigate(url);
+              setMobileMenuOpen(false);
+            }}
+          />
+        </HamburgerMenuOverlay>
       </div>
-    </header>
+
+    </div>
+    </header >
   );
 }

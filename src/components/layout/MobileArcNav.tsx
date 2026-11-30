@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
-import { LucideIcon, LogOut } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -12,12 +12,11 @@ interface MobileArcNavProps {
   items: NavItem[];
   currentPath: string;
   onNavigate: (url: string) => void;
-  onSignOut: () => void;
 }
 
 const ITEM_HEIGHT = 60;
 
-export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: MobileArcNavProps) {
+export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const initialIndex = Math.max(
@@ -78,27 +77,17 @@ export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: Mobi
   return (
     <div className="flex flex-col h-full bg-[#0B0F14] text-white select-none relative overflow-hidden">
       {/* Top Header */}
-      <div className="px-6 pt-6 pb-2 flex items-start justify-between gap-3 z-10">
+      <div className="px-6 pt-6 pb-2 flex items-start justify-between gap-3 z-10 pr-20">
         <div>
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
             Select
             <br />
             Module
           </h2>
-          <p className="text-[11px] text-zinc-500 mt-1.5 leading-snug max-w-[170px]">
+          <p className="text-[11px] text-zinc-500 mt-1.5 leading-snug max-w-[190px]">
             Scroll or tap any module along the arc to navigate
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onSignOut}
-          title="Sign Out"
-          className="mt-1 mr-6 h-8 px-3 rounded-full bg-white/5 hover:bg-rose-500/15 border border-white/10 text-zinc-400 hover:text-rose-400 text-[11px] font-medium flex items-center gap-1.5 transition-colors"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Sign Out</span>
-        </button>
       </div>
 
       {/* Rotary Arc Scroll Area */}
