@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+﻿import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -330,7 +330,7 @@ export default function StockInFormPage() {
       <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col">
         <AppHeader title="Edit Purchase" />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#D4F53C]" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#0187DE]" />
         </div>
       </div>
     );
@@ -356,7 +356,7 @@ export default function StockInFormPage() {
                 aria-label={`Step ${idx + 1}`}
                 className={cn(
                   'h-1 rounded-full transition-all',
-                  idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+                  idx <= step ? 'bg-[#0187DE]' : 'bg-white/15 hover:bg-white/25'
                 )}
               />
             ))}
@@ -386,7 +386,7 @@ export default function StockInFormPage() {
                             <DialogTrigger asChild>
                               <button
                                 type="button"
-                                className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                                className="text-xs font-semibold text-[#0187DE] hover:underline flex items-center gap-1"
                               >
                                 <UserPlus className="h-3.5 w-3.5" />
                                 New Supplier
@@ -506,7 +506,7 @@ export default function StockInFormPage() {
                       <DialogTrigger asChild>
                         <button
                           type="button"
-                          className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                          className="text-xs font-semibold text-[#0187DE] hover:underline flex items-center gap-1"
                         >
                           <PackagePlus className="h-3.5 w-3.5" />
                           Create Product
@@ -563,7 +563,7 @@ export default function StockInFormPage() {
                       type="button"
                       onClick={addItem}
                       disabled={!selectedProduct || !quantity}
-                      className="h-11 px-5 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-[#0B0F14] font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
+                      className="h-11 px-5 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
                     >
                       <Plus className="h-4 w-4" />
                       Add
@@ -590,7 +590,7 @@ export default function StockInFormPage() {
                               <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-400">₹{item.tax_amount.toFixed(2)}</TableCell>
-                              <TableCell className="text-xs text-right font-bold font-mono text-[#D4F53C]">₹{item.total_amount.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
                               <TableCell>
                                 <Button
                                   type="button"
@@ -631,7 +631,7 @@ export default function StockInFormPage() {
                       )}
                       <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-bold text-white">
                         <span>Net Payable</span>
-                        <span className="font-mono text-[#D4F53C]">₹{grandTotal.toFixed(2)}</span>
+                        <span className="font-mono text-[#0187DE]">₹{grandTotal.toFixed(2)}</span>
                       </div>
                     </div>
                   )}
@@ -648,7 +648,7 @@ export default function StockInFormPage() {
                     <div className="border border-dashed border-white/15 rounded-xl p-5 bg-[#222225] flex flex-col items-center justify-center gap-2.5 min-h-[120px]">
                       {!selectedFile && !existingDriveLink ? (
                         <>
-                          <Upload className="h-6 w-6 text-[#D4F53C]" />
+                          <Upload className="h-6 w-6 text-[#0187DE]" />
                           <div className="text-center">
                             <p className="text-xs font-medium text-zinc-200">Upload Supplier Invoice</p>
                             <p className="text-[11px] text-zinc-500">PDF, JPG, or PNG</p>
@@ -663,7 +663,7 @@ export default function StockInFormPage() {
                         </>
                       ) : selectedFile ? (
                         <div className="flex items-center gap-3 w-full p-2.5 bg-[#0E1422] border border-white/10 rounded-lg">
-                          <FileText className="h-6 w-6 text-[#D4F53C]" />
+                          <FileText className="h-6 w-6 text-[#0187DE]" />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-medium text-white truncate">{selectedFile.name}</p>
                             <p className="text-[11px] text-zinc-400">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
@@ -678,10 +678,10 @@ export default function StockInFormPage() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-3 w-full p-2.5 bg-[#0E1422] border border-white/10 rounded-lg">
-                          <FileText className="h-6 w-6 text-[#D4F53C]" />
+                          <FileText className="h-6 w-6 text-[#0187DE]" />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-medium text-zinc-200 truncate">Invoice Linked</p>
-                            <a href={existingDriveLink!} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#D4F53C] hover:underline">
+                            <a href={existingDriveLink!} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#0187DE] hover:underline">
                               View on Google Drive
                             </a>
                           </div>
@@ -733,7 +733,7 @@ export default function StockInFormPage() {
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+                    className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors"
                   >
                     Continue
                   </button>
@@ -741,7 +741,7 @@ export default function StockInFormPage() {
                   <button
                     type="submit"
                     disabled={createPurchase.isPending || updatePurchase.isPending || isUploading}
-                    className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {(createPurchase.isPending || updatePurchase.isPending || isUploading) && (
                       <Loader2 className="h-4 w-4 animate-spin" />

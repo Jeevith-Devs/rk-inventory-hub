@@ -15,13 +15,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Dock,
-  DockIcon,
-  DockItem,
-  DockLabel,
-} from '@/components/motion-primitives/dock';
-import { cn } from '@/lib/utils';
+import { TubelightNavbar } from '@/components/ui/tubelight-navbar';
 import { HamburgerMenuOverlay } from '@/components/lightswind/hamburger-menu-overlay';
 import { MobileArcNav } from '@/components/layout/MobileArcNav';
 
@@ -76,35 +70,17 @@ export function AppHeader({ title }: AppHeaderProps) {
           </NavLink>
         </div>
 
-        {/* Center: Motion-Primitives Interactive Dock (Visible on Desktop lg+) */}
+        {/* Center: Tubelight Navbar (Visible on Desktop lg+) */}
         <div className="hidden lg:flex flex-1 justify-center overflow-visible py-0.5">
-          <Dock
-            className="gap-1.5 px-2.5 py-1 bg-[#0B1437] border border-white/10"
-            panelHeight={46}
-          >
-            {headerNavIcons.map((item) => {
-              const active = isCurrent(item.url);
-              const Icon = item.icon;
-
-              return (
-                <DockItem
-                  key={item.title}
-                  onClick={() => navigate(item.url)}
-                  className={cn(
-                    'border',
-                    active
-                      ? 'bg-[#0187DE] text-white border-[#0187DE] shadow-lg font-bold'
-                      : 'bg-[#121826] text-slate-400 border-white/5 hover:text-white hover:bg-white/15 hover:border-white/20'
-                  )}
-                >
-                  <DockIcon>
-                    <Icon className="h-4 w-4" />
-                  </DockIcon>
-                  <DockLabel side="bottom">{item.title}</DockLabel>
-                </DockItem>
-              );
-            })}
-          </Dock>
+          <TubelightNavbar
+            items={headerNavIcons.map((item) => ({
+              name: item.title,
+              url: item.url,
+              icon: item.icon,
+            }))}
+            isActive={isCurrent}
+            onNavigate={(url) => navigate(url)}
+          />
         </div>
 
         {/* Right Section: Mobile Hamburger Menu Overlay with MobileArcNav (lg:hidden) */}

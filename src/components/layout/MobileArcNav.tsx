@@ -108,7 +108,7 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
 
         {/* Center Indicator Pill on the Arc */}
         <div
-          className="pointer-events-none absolute right-[18px] top-1/2 -translate-y-1/2 w-5 h-1.5 rounded-full bg-[#D4F53C] shadow-[0_0_12px_rgba(212,245,60,0.75)] z-20"
+          className="pointer-events-none absolute right-[18px] top-1/2 -translate-y-1/2 w-5 h-1.5 rounded-full bg-[#0187DE] shadow-[0_0_12px_rgba(1,135,222,0.75)] z-20"
         />
 
         {/* Scrollable Snap List */}
@@ -160,7 +160,7 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
                   className={cn(
                     'h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-200',
                     isFocused
-                      ? 'bg-[#D4F53C] text-[#0B0F14] shadow-[0_0_24px_rgba(212,245,60,0.45)] scale-105'
+                      ? 'bg-[#0187DE] text-white shadow-[0_0_24px_rgba(1,135,222,0.45)] scale-105'
                       : 'bg-[#18181D] text-zinc-300 border border-white/10'
                   )}
                 >
@@ -177,7 +177,7 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
         <button
           type="button"
           onClick={() => onNavigate(focusedItem.url)}
-          className="w-full h-12 rounded-full bg-[#D4F53C] hover:bg-[#dff96a] active:scale-[0.98] text-[#0B0F14] font-bold text-sm tracking-wide shadow-[0_8px_28px_rgba(212,245,60,0.28)] transition-all"
+          className="w-full h-12 rounded-full bg-[#0187DE] hover:bg-[#0277C5] active:scale-[0.98] text-white font-bold text-sm tracking-wide shadow-[0_8px_28px_rgba(1,135,222,0.28)] transition-all"
         >
           Open {focusedItem.title}
         </button>

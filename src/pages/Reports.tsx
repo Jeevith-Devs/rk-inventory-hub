@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import {
@@ -185,7 +185,7 @@ export default function Reports() {
               placeholder="Search party, invoice # or purchase #..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -237,8 +237,8 @@ export default function Reports() {
           </div>
           <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4 flex items-center justify-between">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#D4F53C] block">Gross Profit</span>
-              <span className={cn('text-lg sm:text-xl font-extrabold font-mono mt-0.5 block', grossProfit >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0187DE] block">Gross Profit</span>
+              <span className={cn('text-lg sm:text-xl font-extrabold font-mono mt-0.5 block', grossProfit >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
                 {formatINR(grossProfit)}
               </span>
             </div>
@@ -271,7 +271,7 @@ export default function Reports() {
                     }}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      reportTab === 'profit' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                      reportTab === 'profit' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Profit ({profitRows.length})
@@ -284,7 +284,7 @@ export default function Reports() {
                     }}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      reportTab === 'sales' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                      reportTab === 'sales' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Sales ({filteredSales.length})
@@ -297,7 +297,7 @@ export default function Reports() {
                     }}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      reportTab === 'purchases' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                      reportTab === 'purchases' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Purchases ({filteredPurchases.length})
@@ -376,7 +376,7 @@ export default function Reports() {
                           </span>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className={cn('text-xs sm:text-sm font-extrabold font-mono', isSelected ? 'text-[#D4F53C]' : 'text-slate-900')}>
+                          <p className={cn('text-xs sm:text-sm font-extrabold font-mono', isSelected ? 'text-[#0187DE]' : 'text-slate-900')}>
                             {row.profitAmt !== null ? formatINR(row.profitAmt) : formatINR(row.saleAmount)}
                           </p>
                         </div>
@@ -490,7 +490,7 @@ export default function Reports() {
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Customer</span>
                         <div className="flex items-center gap-1.5 mt-1">
                           <span className="text-sm font-bold text-white truncate">{getBuyerName(currentProfitRow.sale.buyer_id)}</span>
-                          <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
+                          <Building2 className="h-4 w-4 text-[#0187DE] shrink-0" />
                         </div>
                       </div>
                       <div>
@@ -522,10 +522,10 @@ export default function Reports() {
                       </div>
                       <div className="bg-[#131926] border border-white/5 rounded-2xl p-3.5 flex flex-col justify-between min-h-[95px]">
                         <div className="flex items-center justify-between">
-                          <span className={cn('text-sm font-extrabold', (currentProfitRow.profitAmt ?? 0) >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                          <span className={cn('text-sm font-extrabold', (currentProfitRow.profitAmt ?? 0) >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
                             {currentProfitRow.profitAmt !== null ? formatINR(currentProfitRow.profitAmt) : '—'}
                           </span>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#D4F53C]" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#0187DE]" />
                         </div>
                         <span className="text-[11px] text-slate-400 mt-2">Net Profit</span>
                       </div>
@@ -542,13 +542,13 @@ export default function Reports() {
 
                     <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Invoice Total</span>
+                        <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Invoice Total</span>
                         <span className="text-lg font-extrabold font-mono text-white">{formatINR(currentProfitRow.saleAmount)}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => navigate(`/invoice/${currentProfitRow.sale.id}`)}
-                        className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide flex items-center gap-1.5"
+                        className="px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide flex items-center gap-1.5"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>View Invoice</span>
@@ -587,13 +587,13 @@ export default function Reports() {
 
                     <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Grand Total</span>
+                        <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Grand Total</span>
                         <span className="text-lg font-extrabold font-mono text-white">{formatINR(currentSale.grand_total)}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => navigate(`/invoice/${currentSale.id}`)}
-                        className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide flex items-center gap-1.5"
+                        className="px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide flex items-center gap-1.5"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>View Invoice</span>
@@ -632,13 +632,13 @@ export default function Reports() {
 
                     <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Total Amount</span>
+                        <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Total Amount</span>
                         <span className="text-lg font-extrabold font-mono text-white">{formatINR(currentPurchase.total_amount)}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => navigate(`/purchases/edit/${currentPurchase.id}`)}
-                        className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide"
+                        className="px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide"
                       >
                         Edit Purchase
                       </button>
@@ -681,7 +681,7 @@ export default function Reports() {
                         </TableCell>
                         <TableCell className="text-right text-xs font-mono text-slate-200">{formatINR(saleAmount)}</TableCell>
                         <TableCell className="text-right text-xs font-mono text-slate-300">{purchaseCost !== null ? formatINR(purchaseCost) : '—'}</TableCell>
-                        <TableCell className={cn('text-right text-xs font-bold font-mono', (profitAmt ?? 0) >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                        <TableCell className={cn('text-right text-xs font-bold font-mono', (profitAmt ?? 0) >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
                           {profitAmt !== null ? formatINR(profitAmt) : '—'}
                         </TableCell>
                         <TableCell className="text-right text-xs font-mono text-slate-300">
@@ -709,7 +709,7 @@ export default function Reports() {
                         <TableCell className="font-mono text-xs font-bold text-white">{sale.invoice_number}</TableCell>
                         <TableCell className="text-xs text-slate-200">{getBuyerName(sale.buyer_id)}</TableCell>
                         <TableCell className="text-xs text-slate-300">{sale.payment_mode}</TableCell>
-                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#D4F53C]">{formatINR(sale.grand_total)}</TableCell>
+                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#0187DE]">{formatINR(sale.grand_total)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -732,7 +732,7 @@ export default function Reports() {
                         <TableCell className="font-mono text-xs font-bold text-white">{purchase.purchase_number}</TableCell>
                         <TableCell className="text-xs text-slate-200">{getSupplierName(purchase.supplier_id)}</TableCell>
                         <TableCell className="text-xs text-slate-300">{purchase.invoice_number || '-'}</TableCell>
-                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#D4F53C]">{formatINR(purchase.total_amount)}</TableCell>
+                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#0187DE]">{formatINR(purchase.total_amount)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

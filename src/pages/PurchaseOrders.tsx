@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePurchaseOrders, useDeletePurchaseOrder, PurchaseOrderWithItems } from '@/hooks/usePurchaseOrders';
 import { Button } from '@/components/ui/button';
@@ -112,7 +112,7 @@ export default function PurchaseOrders() {
               placeholder="Search by PO # or vendor..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -130,7 +130,7 @@ export default function PurchaseOrders() {
             <button
               type="button"
               onClick={() => navigate('/purchase-orders/new')}
-              className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+              className="h-9 px-4 sm:px-5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>New Purchase Order</span>
@@ -176,7 +176,7 @@ export default function PurchaseOrders() {
                       <DropdownMenuItem onClick={() => setViewMode('table')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                         Switch to Table View
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => navigate('/purchase-orders/new')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#D4F53C] font-semibold">
+                      <DropdownMenuItem onClick={() => navigate('/purchase-orders/new')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#0187DE] font-semibold">
                         New Purchase Order
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -329,7 +329,7 @@ export default function PurchaseOrders() {
                             <span className="text-sm sm:text-base font-bold text-white truncate">
                               {currentSelectedPO.payment_term || 'Standard'}
                             </span>
-                            <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
+                            <Building2 className="h-4 w-4 text-[#0187DE] shrink-0" />
                           </div>
                           <p className="text-[10px] text-slate-400 mt-0.5 truncate">
                             {currentSelectedPO.delivery_term || currentSelectedPO.transportation || 'Standard delivery'}
@@ -368,13 +368,13 @@ export default function PurchaseOrders() {
                             return items.slice(0, 3).map((it, idx) => (
                               <div
                                 key={it.id || idx}
-                                className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
+                                className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
                               >
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs sm:text-sm font-extrabold text-white">
                                     {formatINR(it.order_value)}
                                   </span>
-                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
                                 </div>
                                 <div className="mt-2">
                                   <span className="text-[11px] font-medium text-slate-400 truncate block">
@@ -390,9 +390,9 @@ export default function PurchaseOrders() {
 
                           <div
                             onClick={() => navigate(`/purchase-orders/edit/${currentSelectedPO.id}`)}
-                            className="border border-dashed border-white/20 hover:border-[#D4F53C] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                            className="border border-dashed border-white/20 hover:border-[#0187DE] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
                           >
-                            <Plus className="h-6 w-6 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
+                            <Plus className="h-6 w-6 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
                           </div>
                         </div>
                       </div>
@@ -413,7 +413,7 @@ export default function PurchaseOrders() {
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Grand Total</span>
+                            <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Grand Total</span>
                             <span className="text-sm sm:text-lg font-extrabold font-mono tracking-tight text-white">
                               {formatINR(currentSelectedPO.grand_total)}
                             </span>
@@ -454,7 +454,7 @@ export default function PurchaseOrders() {
                           <button
                             type="button"
                             onClick={() => navigate(`/purchase-orders/${currentSelectedPO.id}`)}
-                            className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
+                            className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                           >
                             <span>View PO</span>
                           </button>
@@ -504,7 +504,7 @@ export default function PurchaseOrders() {
                           <TableCell className="font-semibold text-slate-200 text-xs">{po.suppliers?.company_name || 'N/A'}</TableCell>
                           <TableCell className="text-slate-300 text-xs">{format(new Date(po.po_date), 'dd MMM yyyy')}</TableCell>
                           <TableCell className="text-slate-300 text-xs">{po.payment_term || 'N/A'}</TableCell>
-                          <TableCell className="text-right font-extrabold text-[#D4F53C] text-xs font-mono">
+                          <TableCell className="text-right font-extrabold text-[#0187DE] text-xs font-mono">
                             {formatINR(po.grand_total)}
                           </TableCell>
                           <TableCell className="text-right">

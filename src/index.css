@@ -80,14 +80,14 @@
     --muted: 223 35% 15%;
     --muted-foreground: 220 18% 68%;
 
-    --accent: 71 90% 60%;
-    --accent-foreground: 213 29% 6%;
+    --accent: 204 99% 44%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 71 90% 60%;
-    --success-foreground: 213 29% 6%;
+    --success: 204 99% 44%;
+    --success-foreground: 0 0% 100%;
 
     --warning: 38 85% 55%;
     --warning-foreground: 0 0% 100%;
@@ -109,10 +109,10 @@
     --sidebar-ring: 204 99% 44%;
 
     --chart-1: 204 99% 44%;
-    --chart-2: 71 90% 60%;
+    --chart-2: 204 99% 54%;
     --chart-3: 229 79% 35%;
     --chart-4: 220 80% 70%;
-    --chart-5: 71 75% 48%;
+    --chart-5: 214 90% 60%;
   }
 }
 

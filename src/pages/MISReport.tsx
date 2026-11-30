@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useSales, useUpdateSalePayment } from '@/hooks/useSales';
 import { usePurchases, useUpdatePurchasePayment } from '@/hooks/usePurchases';
 import {
@@ -143,7 +143,7 @@ export default function MISReport() {
               placeholder="Search party, invoice #, or ref..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -170,11 +170,11 @@ export default function MISReport() {
             }}
             className={cn(
               'text-left rounded-2xl bg-[#0D152B] border p-4 transition-all',
-              !filterOverdue && activeTab === 'receivables' ? 'border-[#D4F53C]' : 'border-white/10 hover:border-white/25'
+              !filterOverdue && activeTab === 'receivables' ? 'border-[#0187DE]' : 'border-white/10 hover:border-white/25'
             )}
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Receivables (Sales)</span>
-            <span className="text-lg sm:text-xl font-extrabold font-mono text-[#D4F53C] mt-0.5 block">{formatINR(totalReceivable)}</span>
+            <span className="text-lg sm:text-xl font-extrabold font-mono text-[#0187DE] mt-0.5 block">{formatINR(totalReceivable)}</span>
           </button>
 
           <button
@@ -186,7 +186,7 @@ export default function MISReport() {
             }}
             className={cn(
               'text-left rounded-2xl bg-[#0D152B] border p-4 transition-all',
-              !filterOverdue && activeTab === 'payables' ? 'border-[#D4F53C]' : 'border-white/10 hover:border-white/25'
+              !filterOverdue && activeTab === 'payables' ? 'border-[#0187DE]' : 'border-white/10 hover:border-white/25'
             )}
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Payables (Purchases)</span>
@@ -202,7 +202,7 @@ export default function MISReport() {
             }}
             className={cn(
               'text-left rounded-2xl bg-[#0D152B] border p-4 transition-all',
-              filterOverdue && activeTab === 'receivables' ? 'border-[#D4F53C]' : 'border-white/10 hover:border-white/25'
+              filterOverdue && activeTab === 'receivables' ? 'border-[#0187DE]' : 'border-white/10 hover:border-white/25'
             )}
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Overdue Sales</span>
@@ -218,7 +218,7 @@ export default function MISReport() {
             }}
             className={cn(
               'text-left rounded-2xl bg-[#0D152B] border p-4 transition-all',
-              filterOverdue && activeTab === 'payables' ? 'border-[#D4F53C]' : 'border-white/10 hover:border-white/25'
+              filterOverdue && activeTab === 'payables' ? 'border-[#0187DE]' : 'border-white/10 hover:border-white/25'
             )}
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Overdue Purchases</span>
@@ -247,7 +247,7 @@ export default function MISReport() {
                     }}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      activeTab === 'receivables' && !filterOverdue ? 'bg-[#D4F53C] text-slate-950 font-extrabold' : 'text-slate-400 hover:text-white'
+                      activeTab === 'receivables' && !filterOverdue ? 'bg-[#0187DE] text-white font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Receivables
@@ -261,7 +261,7 @@ export default function MISReport() {
                     }}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      activeTab === 'payables' && !filterOverdue ? 'bg-[#D4F53C] text-slate-950 font-extrabold' : 'text-slate-400 hover:text-white'
+                      activeTab === 'payables' && !filterOverdue ? 'bg-[#0187DE] text-white font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Payables
@@ -271,7 +271,7 @@ export default function MISReport() {
                     onClick={() => setFilterOverdue((v) => !v)}
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                      filterOverdue ? 'bg-[#D4F53C] text-slate-950 font-extrabold' : 'text-slate-400 hover:text-white'
+                      filterOverdue ? 'bg-[#0187DE] text-white font-extrabold' : 'text-slate-400 hover:text-white'
                     )}
                   >
                     Overdue Only
@@ -352,7 +352,7 @@ export default function MISReport() {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <p className={cn('text-xs sm:text-sm font-extrabold font-mono', isSelected ? 'text-[#D4F53C]' : 'text-slate-900')}>
+                          <p className={cn('text-xs sm:text-sm font-extrabold font-mono', isSelected ? 'text-[#0187DE]' : 'text-slate-900')}>
                             {formatINR(balance)}
                           </p>
                         </div>
@@ -404,7 +404,7 @@ export default function MISReport() {
                             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Party</span>
                             <div className="flex items-center gap-1.5 mt-1">
                               <span className="text-sm font-bold text-white truncate">{party}</span>
-                              <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
+                              <Building2 className="h-4 w-4 text-[#0187DE] shrink-0" />
                             </div>
                           </div>
 
@@ -433,8 +433,8 @@ export default function MISReport() {
                           </div>
                           <div className="bg-[#131926] border border-white/5 rounded-2xl p-3.5 flex flex-col justify-between min-h-[95px]">
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-extrabold text-[#D4F53C]">{formatINR(balance)}</span>
-                              <ArrowUpRight className="h-3.5 w-3.5 text-[#D4F53C]" />
+                              <span className="text-sm font-extrabold text-[#0187DE]">{formatINR(balance)}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5 text-[#0187DE]" />
                             </div>
                             <span className="text-[11px] text-slate-400 mt-2">
                               Due: {currentSelected.due_date ? format(parseISO(currentSelected.due_date), 'dd MMM yy') : 'N/A'}
@@ -444,13 +444,13 @@ export default function MISReport() {
 
                         <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Balance Due</span>
+                            <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Balance Due</span>
                             <span className="text-lg font-extrabold font-mono text-white">{formatINR(balance)}</span>
                           </div>
                           <button
                             type="button"
                             onClick={() => openPaymentModal(currentSelected, type)}
-                            className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide flex items-center gap-1.5"
+                            className="px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide flex items-center gap-1.5"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             <span>Update Payment</span>
@@ -494,7 +494,7 @@ export default function MISReport() {
                         <TableCell className="text-xs text-slate-200 max-w-[160px] truncate">{item.buyers?.company_name || item.suppliers?.company_name}</TableCell>
                         <TableCell className="text-xs text-slate-300">{item.due_date ? format(parseISO(item.due_date), 'dd MMM yy') : '-'}</TableCell>
                         <TableCell className="text-right text-xs font-mono text-slate-200">{formatINR(total)}</TableCell>
-                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#D4F53C]">{formatINR(balance)}</TableCell>
+                        <TableCell className="text-right text-xs font-extrabold font-mono text-[#0187DE]">{formatINR(balance)}</TableCell>
                         <TableCell className="text-xs text-slate-400 max-w-[120px] truncate">{item.payment_reference || '-'}</TableCell>
                         <TableCell>
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">
@@ -537,7 +537,7 @@ export default function MISReport() {
               </div>
               <div className="p-3 bg-[#0187DE]/15 rounded-xl text-center border border-[#0187DE]/30">
                 <p className="text-zinc-300 mb-1 text-[11px]">Current Balance</p>
-                <p className="font-bold text-base font-mono text-[#D4F53C]">
+                <p className="font-bold text-base font-mono text-[#0187DE]">
                   {formatINR((selectedItem?.grand_total || selectedItem?.total_amount || 0) - (selectedItem?.paid_amount || 0))}
                 </p>
               </div>
@@ -578,7 +578,7 @@ export default function MISReport() {
                     className={cn(
                       'h-10 rounded-xl text-xs font-bold border transition-all',
                       paymentStatus === st
-                        ? 'bg-[#D4F53C] text-black border-[#D4F53C]'
+                        ? 'bg-[#0187DE] text-white border-[#0187DE]'
                         : 'bg-white/[0.05] text-zinc-300 border-white/10 hover:bg-white/10'
                     )}
                   >
@@ -599,7 +599,7 @@ export default function MISReport() {
               <button
                 type="button"
                 onClick={handleUpdatePayment}
-                className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+                className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors"
               >
                 Save Payment
               </button>

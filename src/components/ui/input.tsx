@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { format, parseISO, isValid } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 
@@ -22,7 +22,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
               type="button"
               disabled={disabled}
               className={cn(
-                "flex h-11 w-full items-center justify-between rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-left ring-offset-[#0B0F14] transition-all hover:border-white/25 focus-visible:outline-none focus-visible:border-[#D4F53C]/80 focus-visible:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50",
+                "flex h-11 w-full items-center justify-between rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-left ring-offset-[#0B0F14] transition-all hover:border-white/25 focus-visible:outline-none focus-visible:border-[#0187DE]/80 focus-visible:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50",
                 selectedDate ? "text-white" : "text-zinc-400/70",
                 className,
               )}
@@ -63,7 +63,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
         placeholder={placeholder}
         name={name}
         className={cn(
-          "flex h-11 w-full rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-white ring-offset-[#0B0F14] file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-zinc-400/70 transition-all hover:border-white/25 focus-visible:outline-none focus-visible:border-[#D4F53C]/80 focus-visible:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-white ring-offset-[#0B0F14] file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-zinc-400/70 transition-all hover:border-white/25 focus-visible:outline-none focus-visible:border-[#0187DE]/80 focus-visible:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         ref={ref}

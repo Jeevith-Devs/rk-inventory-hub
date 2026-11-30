@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 
@@ -42,7 +42,7 @@ function Calendar({ className, classNames, showOutsideDays = true, weekStartsOn 
           day_range_end: "day-range-end",
           day_selected:
             "bg-[#0187DE] text-white font-bold shadow-[0_0_20px_rgba(1,135,222,0.8)] hover:bg-[#0187DE] hover:text-white focus:bg-[#0187DE] focus:text-white",
-          day_today: "ring-1 ring-[#D4F53C]/75 text-[#D4F53C] font-bold",
+          day_today: "ring-1 ring-[#0187DE]/75 text-[#0187DE] font-bold",
           day_outside: "day-outside text-zinc-600 opacity-60 hover:text-zinc-400",
           day_disabled: "text-zinc-700 opacity-40 cursor-not-allowed",
           day_range_middle: "aria-selected:bg-[#0187DE]/25 aria-selected:text-white",

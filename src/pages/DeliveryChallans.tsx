@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -164,7 +164,7 @@ export default function DeliveryChallans() {
               placeholder="Search by DC #, invoice, or customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -182,7 +182,7 @@ export default function DeliveryChallans() {
             <button
               type="button"
               onClick={() => setShowNewDCDialog(true)}
-              className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+              className="h-9 px-4 sm:px-5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>Generate New DC</span>
@@ -223,7 +223,7 @@ export default function DeliveryChallans() {
                       <DropdownMenuItem onClick={() => setViewMode('table')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                         Switch to Table View
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setShowNewDCDialog(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#D4F53C] font-semibold">
+                      <DropdownMenuItem onClick={() => setShowNewDCDialog(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#0187DE] font-semibold">
                         Generate New DC
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -376,7 +376,7 @@ export default function DeliveryChallans() {
                             <span className="text-sm sm:text-base font-bold text-white truncate">
                               {currentSelectedDC.transport_mode || 'Road'}
                             </span>
-                            <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
+                            <Building2 className="h-4 w-4 text-[#0187DE] shrink-0" />
                           </div>
                           <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
                             Vehicle: {currentSelectedDC.vehicle_no || 'N/A'}
@@ -415,13 +415,13 @@ export default function DeliveryChallans() {
                             return items.slice(0, 3).map((it, idx) => (
                               <div
                                 key={it.id || idx}
-                                className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
+                                className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
                               >
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs sm:text-sm font-extrabold text-white">
                                     {formatINR(it.total_amount)}
                                   </span>
-                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
                                 </div>
                                 <div className="mt-2">
                                   <span className="text-[11px] font-medium text-slate-400 truncate block">
@@ -437,9 +437,9 @@ export default function DeliveryChallans() {
 
                           <div
                             onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
-                            className="border border-dashed border-white/20 hover:border-[#D4F53C] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                            className="border border-dashed border-white/20 hover:border-[#0187DE] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
                           >
-                            <FileText className="h-5 w-5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
+                            <FileText className="h-5 w-5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
                             <span className="text-[10px] mt-1 font-medium">Print DC</span>
                           </div>
                         </div>
@@ -461,7 +461,7 @@ export default function DeliveryChallans() {
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Invoice Value</span>
+                            <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Invoice Value</span>
                             <span className="text-sm sm:text-lg font-extrabold font-mono tracking-tight text-white">
                               {formatINR((currentSelectedDC.sales?.sale_items || []).reduce((acc, it) => acc + (it.total_amount || 0), 0))}
                             </span>
@@ -496,7 +496,7 @@ export default function DeliveryChallans() {
                           <button
                             type="button"
                             onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
-                            className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
+                            className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                           >
                             <span>Print / View DC</span>
                           </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -120,7 +120,7 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
               aria-label={`Step ${idx + 1}`}
               className={cn(
                 'h-1 rounded-full transition-all',
-                idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+                idx <= step ? 'bg-[#0187DE]' : 'bg-white/15 hover:bg-white/25'
               )}
             />
           ))}
@@ -354,7 +354,7 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
             <button
               type="button"
               onClick={handleNext}
-              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors"
             >
               Continue
             </button>
@@ -362,7 +362,7 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
             <button
               type="submit"
               disabled={isLoading}
-              className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{buyer ? 'Update Customer' : 'Submit Customer'}</span>
