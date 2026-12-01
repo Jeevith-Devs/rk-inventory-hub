@@ -322,15 +322,18 @@ export default function Dashboard() {
     });
   }, [sheetTab, unpaidSales, salesList, customerFilter, statusFilter, searchQuery]);
 
-  const filteredLowStock = useMemo(() => {
-    if (!searchQuery.trim()) return lowStockProducts;
+  const filteredStocks = useMemo(() => {
+    const sorted = [...products].sort(
+      (a: any, b: any) => (b.current_stock || 0) - (a.current_stock || 0)
+    );
+    if (!searchQuery.trim()) return sorted;
     const q = searchQuery.toLowerCase();
-    return lowStockProducts.filter(
+    return sorted.filter(
       (p: any) =>
         (p.name || '').toLowerCase().includes(q) ||
         (p.product_code || '').toLowerCase().includes(q)
     );
-  }, [lowStockProducts, searchQuery]);
+  }, [products, searchQuery]);
 
   const activeSale = useMemo(() => {
     if (filteredSheetSales.length === 0) return null;
@@ -341,12 +344,12 @@ export default function Dashboard() {
   }, [filteredSheetSales, selectedSaleId]);
 
   const activeProduct = useMemo(() => {
-    if (filteredLowStock.length === 0) return null;
+    if (filteredStocks.length === 0) return null;
     return (
-      filteredLowStock.find((p: any) => p.id === selectedProductId) ||
-      filteredLowStock[0]
+      filteredStocks.find((p: any) => p.id === selectedProductId) ||
+      filteredStocks[0]
     );
-  }, [filteredLowStock, selectedProductId]);
+  }, [filteredStocks, selectedProductId]);
 
   const activeFilterCount =
     (customerFilter !== 'all' ? 1 : 0) +
@@ -888,9 +891,9 @@ export default function Dashboard() {
                   : 'text-slate-300 hover:text-white'
               )}
             >
-              <span>Low Stock</span>
+              <span>Stocks</span>
               <span className={cn('px-1.5 py-0.2 rounded-full text-[10px]', sheetTab === 'low_stock' ? 'bg-[#0B0F14] text-white' : 'bg-white/10 text-slate-300')}>
-                {lowStockProducts.length}
+                {products.length}
               </span>
             </button>
           </div>
@@ -902,7 +905,7 @@ export default function Dashboard() {
                 ? 'Unpaid Invoices'
                 : sheetTab === 'all'
                   ? 'All Invoices'
-                  : 'Low Stock Products'}
+                  : 'All Stocks'}
             </h2>
 
             <button
@@ -1123,19 +1126,20 @@ export default function Dashboard() {
               </div>
             </div>
           ) : (
-            /* Low Stock Tab Split View */
+            /* Stocks Tab Split View */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
                 {isProductsLoading ? (
                   <p className="text-xs text-slate-400 py-10 text-center">Loading products...</p>
-                ) : filteredLowStock.length === 0 ? (
+                ) : filteredStocks.length === 0 ? (
                   <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl">
-                    <p className="text-sm font-medium text-emerald-600">All products are sufficiently stocked</p>
+                    <p className="text-sm font-medium text-slate-600">No products found</p>
                   </div>
                 ) : (
-                  filteredLowStock.map((product: any) => {
+                  filteredStocks.map((product: any) => {
                     const isSelected = activeProduct?.id === product.id;
                     const stock = product.current_stock || 0;
+                    const reorder = product.reorder_level || 0;
                     return (
                       <button
                         key={product.id}
@@ -1170,10 +1174,12 @@ export default function Dashboard() {
                             'px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0',
                             stock <= 0
                               ? 'bg-rose-100 text-rose-700'
-                              : 'bg-amber-100 text-amber-800'
+                              : stock <= reorder
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-700'
                           )}
                         >
-                          {stock <= 0 ? 'Out of Stock' : 'Low Stock'}
+                          {stock <= 0 ? 'Out of Stock' : stock <= reorder ? 'Low Stock' : 'In Stock'}
                         </span>
 
                         <span className="text-xs font-bold font-mono shrink-0">
@@ -1193,10 +1199,16 @@ export default function Dashboard() {
                         <p className="text-[11px] text-slate-400">Product details</p>
                         <div className="flex items-center gap-2.5 mt-1">
                           <h3 className="text-xl font-bold tracking-tight">{activeProduct.name}</h3>
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold flex items-center gap-1">
-                            <AlertTriangle className="h-3 w-3" />
-                            {(activeProduct.current_stock || 0) <= 0 ? 'Out of Stock' : 'Low Stock'}
-                          </span>
+                          {(activeProduct.current_stock || 0) <= (activeProduct.reorder_level || 0) ? (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold flex items-center gap-1">
+                              <AlertTriangle className="h-3 w-3" />
+                              {(activeProduct.current_stock || 0) <= 0 ? 'Out of Stock' : 'Low Stock'}
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">
+                              In Stock
+                            </span>
+                          )}
                         </div>
                       </div>
 
