@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -164,7 +164,7 @@ export default function DeliveryChallans() {
               placeholder="Search by DC #, invoice, or customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -182,7 +182,7 @@ export default function DeliveryChallans() {
             <button
               type="button"
               onClick={() => setShowNewDCDialog(true)}
-              className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+              className="h-9 px-4 sm:px-5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>Generate New DC</span>
@@ -223,7 +223,7 @@ export default function DeliveryChallans() {
                       <DropdownMenuItem onClick={() => setViewMode('table')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                         Switch to Table View
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setShowNewDCDialog(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#D4F53C] font-semibold">
+                      <DropdownMenuItem onClick={() => setShowNewDCDialog(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#0187DE] font-semibold">
                         Generate New DC
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -232,446 +232,446 @@ export default function DeliveryChallans() {
               </div>
 
               {/* Mobile Switcher */}
-              <div className="lg:hidden flex items-center p-1 bg-slate-100 rounded-2xl w-full">
-                <button
-                  type="button"
-                  onClick={() => setMobileTab('list')}
-                  className={cn(
-                    'flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5',
-                    mobileTab === 'list' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                  )}
-                >
-                  <LayoutList className="h-3.5 w-3.5" />
-                  <span>Challans ({filteredChallans.length})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileTab('detail')}
-                  className={cn(
-                    'flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5',
-                    mobileTab === 'detail' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                  )}
-                >
-                  <Truck className="h-3.5 w-3.5" />
-                  <span>Details {currentSelectedDC ? `(${currentSelectedDC.dc_number})` : ''}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Split Content */}
-            <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-              {/* Left List */}
-              <div className={cn(
-                'lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto pr-1',
-                mobileTab === 'detail' ? 'hidden lg:block' : 'block'
-              )}>
-                {isLoading ? (
-                  <div className="py-16 text-center text-slate-400">
-                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#0187DE]" />
-                    <p className="mt-2 text-xs">Loading delivery challans...</p>
-                  </div>
-                ) : filteredChallans.length === 0 ? (
-                  <div className="py-16 text-center text-slate-400 border border-dashed rounded-3xl p-8">
-                    <p className="text-sm font-medium text-slate-600">No delivery challans found</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowNewDCDialog(true)}
-                      className="mt-4 px-4 py-2 rounded-full bg-[#0187DE] text-white font-bold text-xs"
-                    >
-                      Generate First DC
-                    </button>
-                  </div>
-                ) : (
-                  filteredChallans.map((dc, idx) => {
-                    const isSelected = currentSelectedDC?.id === dc.id;
-                    const companyName = dc.sales?.buyers?.company_name || 'Customer';
-
-                    return (
-                      <div
-                        key={dc.id}
-                        onClick={() => {
-                          setSelectedDCId(dc.id);
-                          setMobileTab('detail');
-                        }}
-                        className={cn(
-                          'p-3 sm:p-3.5 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer select-none',
-                          isSelected
-                            ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10'
-                            : 'bg-transparent hover:bg-slate-50 text-slate-800'
-                        )}
-                      >
-
-                        <div className="flex-1 min-w-0">
-                          <p className={cn('text-xs sm:text-sm font-bold tracking-tight truncate', isSelected ? 'text-white' : 'text-slate-900')}>
-                            {companyName}
-                          </p>
-                          <p className={cn('text-[11px] font-mono truncate mt-0.5', isSelected ? 'text-slate-300' : 'text-slate-500')}>
-                            {dc.dc_number} <span className="font-sans text-[10px] opacity-70">• Inv: {dc.sales?.invoice_number || '-'}</span>
-                          </p>
-                        </div>
-
-                        <div className="shrink-0">
-                          <span className={cn(
-                            'px-2.5 sm:px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wide transition-all',
-                            isSelected ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600'
-                          )}>
-                            {dc.sales?.sale_items?.length || 0} items
-                          </span>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <p className={cn('text-xs font-mono tracking-tight', isSelected ? 'text-slate-300' : 'text-slate-600')}>
-                            {format(new Date(dc.dc_date), 'dd MMM yy')}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
+                <div className="lg:hidden flex items-center gap-1 p-1 bg-slate-100 rounded-full w-full">
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('list')}
+                    className={cn(
+                      'flex-1 min-w-0 px-2.5 py-2 text-xs font-bold rounded-full transition-all flex items-center justify-center gap-1.5 whitespace-nowrap',
+                      mobileTab === 'list' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    )}
+                  >
+                    <LayoutList className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Challans ({filteredChallans.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileTab('detail')}
+                    className={cn(
+                      'flex-1 min-w-0 px-2.5 py-2 text-xs font-bold rounded-full transition-all flex items-center justify-center gap-1.5 whitespace-nowrap',
+                      mobileTab === 'detail' ? 'bg-[#0D152B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    )}
+                  >
+                    <Truck className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Details {currentSelectedDC ? `(${currentSelectedDC.dc_number})` : ''}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Right Detail Card */}
-              <div className={cn(
-                'lg:col-span-7',
-                mobileTab === 'list' ? 'hidden lg:block' : 'block'
-              )}>
-                {currentSelectedDC ? (
-                  <div className="card-inner-glow text-white rounded-[28px] p-5 sm:p-7 border border-white/15 shadow-2xl flex flex-col justify-between min-h-[520px]">
-                    {/* Mobile Back */}
-                    <div className="lg:hidden flex items-center justify-between pb-3.5 border-b border-white/10 mb-3">
+              {/* Split Content */}
+              <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+                {/* Left List */}
+                <div className={cn(
+                  'lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto pr-1',
+                  mobileTab === 'detail' ? 'hidden lg:block' : 'block'
+                )}>
+                  {isLoading ? (
+                    <div className="py-16 text-center text-slate-400">
+                      <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#0187DE]" />
+                      <p className="mt-2 text-xs">Loading delivery challans...</p>
+                    </div>
+                  ) : filteredChallans.length === 0 ? (
+                    <div className="py-16 text-center text-slate-400 border border-dashed rounded-3xl p-8">
+                      <p className="text-sm font-medium text-slate-600">No delivery challans found</p>
                       <button
                         type="button"
-                        onClick={() => setMobileTab('list')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition-all active:scale-95"
+                        onClick={() => setShowNewDCDialog(true)}
+                        className="mt-4 px-4 py-2 rounded-full bg-[#0187DE] text-white font-bold text-xs"
                       >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>Back to list</span>
+                        Generate First DC
                       </button>
-                      <span className="text-xs text-slate-400 font-mono font-bold">
-                        {currentSelectedDC.dc_number}
-                      </span>
                     </div>
+                  ) : (
+                    filteredChallans.map((dc, idx) => {
+                      const isSelected = currentSelectedDC?.id === dc.id;
+                      const companyName = dc.sales?.buyers?.company_name || 'Customer';
 
-                    {/* Top Row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-white/10">
-                      <div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
-                          Challan Details
-                        </span>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-lg sm:text-xl font-extrabold font-mono tracking-tight text-white">
-                            {currentSelectedDC.dc_number}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                          Inv: {currentSelectedDC.sales?.invoice_number || '-'}
-                        </p>
-                      </div>
+                      return (
+                        <div
+                          key={dc.id}
+                          onClick={() => {
+                            setSelectedDCId(dc.id);
+                            setMobileTab('detail');
+                          }}
+                          className={cn(
+                            'p-3 sm:p-3.5 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer select-none',
+                            isSelected
+                              ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10'
+                              : 'bg-transparent hover:bg-slate-50 text-slate-800'
+                          )}
+                        >
 
-                      <div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
-                          Dispatch & Transport
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-sm sm:text-base font-bold text-white truncate">
-                            {currentSelectedDC.transport_mode || 'Road'}
-                          </span>
-                          <Building2 className="h-4 w-4 text-[#D4F53C] shrink-0" />
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                          Vehicle: {currentSelectedDC.vehicle_no || 'N/A'}
-                        </p>
-                      </div>
-
-                      <div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
-                          Customer
-                        </span>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="truncate">
-                            <p className="text-xs font-bold text-white leading-tight truncate">
-                              {currentSelectedDC.sales?.buyers?.company_name || 'Customer'}
+                          <div className="flex-1 min-w-0">
+                            <p className={cn('text-xs sm:text-sm font-bold tracking-tight truncate', isSelected ? 'text-white' : 'text-slate-900')}>
+                              {companyName}
                             </p>
-                            <p className="text-[10px] text-slate-400 truncate">
-                              {currentSelectedDC.sales?.buyers?.contact_person || 'No contact person'}
+                            <p className={cn('text-[11px] font-mono truncate mt-0.5', isSelected ? 'text-slate-300' : 'text-slate-500')}>
+                              {dc.dc_number} <span className="font-sans text-[10px] opacity-70">• Inv: {dc.sales?.invoice_number || '-'}</span>
+                            </p>
+                          </div>
+
+                          <div className="shrink-0">
+                            <span className={cn(
+                              'px-2.5 sm:px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wide transition-all',
+                              isSelected ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600'
+                            )}>
+                              {dc.sales?.sale_items?.length || 0} items
+                            </span>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <p className={cn('text-xs font-mono tracking-tight', isSelected ? 'text-slate-300' : 'text-slate-600')}>
+                              {format(new Date(dc.dc_date), 'dd MMM yy')}
                             </p>
                           </div>
                         </div>
-                      </div>
-                    </div>
+                      );
+                    })
+                  )}
+                </div>
 
-                    {/* Middle: Line Items */}
-                    <div className="py-5 sm:py-6">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                        {(() => {
-                          const items = currentSelectedDC.sales?.sale_items || [];
-                          if (items.length === 0) {
-                            return (
-                              <div className="col-span-2 sm:col-span-3 bg-[#131926] border border-white/5 rounded-2xl p-4 flex items-center text-xs text-slate-400">
-                                No line items linked to this challan
-                              </div>
-                            );
-                          }
-                          return items.slice(0, 3).map((it, idx) => (
-                            <div
-                              key={it.id || idx}
-                              className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs sm:text-sm font-extrabold text-white">
-                                  {formatINR(it.total_amount)}
-                                </span>
-                                <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
-                              </div>
-                              <div className="mt-2">
-                                <span className="text-[11px] font-medium text-slate-400 truncate block">
-                                  {it.products?.name || `Item #${idx + 1}`}
-                                </span>
-                                <span className="text-[10px] text-slate-500 mt-0.5 block">
-                                  {it.quantity} qty &times; {formatINR(it.unit_price)}
-                                </span>
-                              </div>
-                            </div>
-                          ));
-                        })()}
-
-                        <div
-                          onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
-                          className="border border-dashed border-white/20 hover:border-[#D4F53C] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                {/* Right Detail Card */}
+                <div className={cn(
+                  'lg:col-span-7',
+                  mobileTab === 'list' ? 'hidden lg:block' : 'block'
+                )}>
+                  {currentSelectedDC ? (
+                    <div className="card-inner-glow text-white rounded-[28px] p-5 sm:p-7 border border-white/15 shadow-2xl flex flex-col justify-between min-h-[520px]">
+                      {/* Mobile Back */}
+                      <div className="lg:hidden flex items-center justify-between pb-3.5 border-b border-white/10 mb-3">
+                        <button
+                          type="button"
+                          onClick={() => setMobileTab('list')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition-all active:scale-95"
                         >
-                          <FileText className="h-5 w-5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
-                          <span className="text-[10px] mt-1 font-medium">Print DC</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom Summary & Actions */}
-                    <div className="pt-5 sm:pt-6 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
-                      <div className="flex items-center gap-4 sm:gap-8 flex-wrap">
-                        <div>
-                          <span className="text-[10px] uppercase font-semibold text-slate-400 block">DC Date</span>
-                          <span className="text-xs sm:text-sm font-bold font-mono tracking-tight text-slate-200">
-                            {format(new Date(currentSelectedDC.dc_date), 'dd MMM yyyy')}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase font-semibold text-slate-400 block">Total Qty</span>
-                          <span className="text-xs sm:text-sm font-bold font-mono tracking-tight text-slate-200">
-                            {(currentSelectedDC.sales?.sale_items || []).reduce((acc, it) => acc + (it.quantity || 0), 0)} units
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Invoice Value</span>
-                          <span className="text-sm sm:text-lg font-extrabold font-mono tracking-tight text-white">
-                            {formatINR((currentSelectedDC.sales?.sale_items || []).reduce((acc, it) => acc + (it.total_amount || 0), 0))}
-                          </span>
-                        </div>
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                          <span>Back to list</span>
+                        </button>
+                        <span className="text-xs text-slate-400 font-mono font-bold">
+                          {currentSelectedDC.dc_number}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-                        <div className="flex items-center gap-2">
+                      {/* Top Row */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-white/10">
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                            Challan Details
+                          </span>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-lg sm:text-xl font-extrabold font-mono tracking-tight text-white">
+                              {currentSelectedDC.dc_number}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                            Inv: {currentSelectedDC.sales?.invoice_number || '-'}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                            Dispatch & Transport
+                          </span>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="text-sm sm:text-base font-bold text-white truncate">
+                              {currentSelectedDC.transport_mode || 'Road'}
+                            </span>
+                            <Building2 className="h-4 w-4 text-[#0187DE] shrink-0" />
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                            Vehicle: {currentSelectedDC.vehicle_no || 'N/A'}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                            Customer
+                          </span>
+                          <div className="flex items-center gap-2 mt-1">
+                            <div className="truncate">
+                              <p className="text-xs font-bold text-white leading-tight truncate">
+                                {currentSelectedDC.sales?.buyers?.company_name || 'Customer'}
+                              </p>
+                              <p className="text-[10px] text-slate-400 truncate">
+                                {currentSelectedDC.sales?.buyers?.contact_person || 'No contact person'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Middle: Line Items */}
+                      <div className="py-5 sm:py-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                          {(() => {
+                            const items = currentSelectedDC.sales?.sale_items || [];
+                            if (items.length === 0) {
+                              return (
+                                <div className="col-span-2 sm:col-span-3 bg-[#131926] border border-white/5 rounded-2xl p-4 flex items-center text-xs text-slate-400">
+                                  No line items linked to this challan
+                                </div>
+                              );
+                            }
+                            return items.slice(0, 3).map((it, idx) => (
+                              <div
+                                key={it.id || idx}
+                                className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs sm:text-sm font-extrabold text-white">
+                                    {formatINR(it.total_amount)}
+                                  </span>
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
+                                </div>
+                                <div className="mt-2">
+                                  <span className="text-[11px] font-medium text-slate-400 truncate block">
+                                    {it.products?.name || `Item #${idx + 1}`}
+                                  </span>
+                                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                                    {it.quantity} qty &times; {formatINR(it.unit_price)}
+                                  </span>
+                                </div>
+                              </div>
+                            ));
+                          })()}
+
+                          <div
+                            onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
+                            className="border border-dashed border-white/20 hover:border-[#0187DE] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                          >
+                            <FileText className="h-5 w-5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
+                            <span className="text-[10px] mt-1 font-medium">Print DC</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Bottom Summary & Actions */}
+                      <div className="pt-5 sm:pt-6 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
+                        <div className="flex items-center gap-4 sm:gap-8 flex-wrap">
+                          <div>
+                            <span className="text-[10px] uppercase font-semibold text-slate-400 block">DC Date</span>
+                            <span className="text-xs sm:text-sm font-bold font-mono tracking-tight text-slate-200">
+                              {format(new Date(currentSelectedDC.dc_date), 'dd MMM yyyy')}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] uppercase font-semibold text-slate-400 block">Total Qty</span>
+                            <span className="text-xs sm:text-sm font-bold font-mono tracking-tight text-slate-200">
+                              {(currentSelectedDC.sales?.sale_items || []).reduce((acc, it) => acc + (it.quantity || 0), 0)} units
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Invoice Value</span>
+                            <span className="text-sm sm:text-lg font-extrabold font-mono tracking-tight text-white">
+                              {formatINR((currentSelectedDC.sales?.sale_items || []).reduce((acc, it) => acc + (it.total_amount || 0), 0))}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
+                              title="Print Delivery Challan"
+                              className="h-9 sm:h-10 w-9 sm:w-10 rounded-full bg-[#181D29] border border-white/10 hover:border-white/30 text-slate-300 hover:text-white flex items-center justify-center transition-all hover:bg-white/10 active:scale-95 shrink-0"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeletingDC({
+                                  id: currentSelectedDC.id,
+                                  dc_number: currentSelectedDC.dc_number,
+                                })
+                              }
+                              title="Delete Delivery Challan"
+                              className="h-9 sm:h-10 w-9 sm:w-10 rounded-full bg-[#181D29] border border-white/10 hover:border-red-500/40 text-slate-400 hover:text-red-400 flex items-center justify-center transition-all hover:bg-red-500/10 active:scale-95 shrink-0"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+
                           <button
                             type="button"
                             onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
-                            title="Print Delivery Challan"
-                            className="h-9 sm:h-10 w-9 sm:w-10 rounded-full bg-[#181D29] border border-white/10 hover:border-white/30 text-slate-300 hover:text-white flex items-center justify-center transition-all hover:bg-white/10 active:scale-95 shrink-0"
+                            className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                           >
-                            <FileText className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDeletingDC({
-                                id: currentSelectedDC.id,
-                                dc_number: currentSelectedDC.dc_number,
-                              })
-                            }
-                            title="Delete Delivery Challan"
-                            className="h-9 sm:h-10 w-9 sm:w-10 rounded-full bg-[#181D29] border border-white/10 hover:border-red-500/40 text-slate-400 hover:text-red-400 flex items-center justify-center transition-all hover:bg-red-500/10 active:scale-95 shrink-0"
-                          >
-                            <Trash2 className="h-4 w-4" />
+                            <span>Print / View DC</span>
                           </button>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/delivery-challan/${currentSelectedDC.id}`)}
-                          className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
-                        >
-                          <span>Print / View DC</span>
-                        </button>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="h-[480px] rounded-[28px] bg-[#0D152B] border border-slate-800 flex items-center justify-center text-slate-500 text-sm">
-                    Select a delivery challan from the list to preview details
-                  </div>
-                )}
+                  ) : (
+                    <div className="h-[480px] rounded-[28px] bg-[#0D152B] border border-slate-800 flex items-center justify-center text-slate-500 text-sm">
+                      Select a delivery challan from the list to preview details
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ) : (
-          /* Table View */
-          <div className="bg-[#0D152B] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="text-slate-400">DC #</TableHead>
-                    <TableHead className="text-slate-400">DC Date</TableHead>
-                    <TableHead className="text-slate-400">Invoice #</TableHead>
-                    <TableHead className="text-slate-400">Customer</TableHead>
-                    <TableHead className="text-slate-400">Vehicle No</TableHead>
-                    <TableHead className="text-slate-400 text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-12 text-slate-400">
-                        <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#0187DE]" />
-                      </TableCell>
+            ) : (
+            /* Table View */
+            <div className="bg-[#0D152B] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/10 hover:bg-transparent">
+                      <TableHead className="text-slate-400">DC #</TableHead>
+                      <TableHead className="text-slate-400">DC Date</TableHead>
+                      <TableHead className="text-slate-400">Invoice #</TableHead>
+                      <TableHead className="text-slate-400">Customer</TableHead>
+                      <TableHead className="text-slate-400">Vehicle No</TableHead>
+                      <TableHead className="text-slate-400 text-right">Actions</TableHead>
                     </TableRow>
-                  ) : filteredChallans.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-12 text-slate-400">
-                        No delivery challans found
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredChallans.map((dc) => (
-                      <TableRow key={dc.id} className="border-white/5 hover:bg-white/5">
-                        <TableCell className="font-mono text-xs font-bold text-white">{dc.dc_number}</TableCell>
-                        <TableCell className="text-slate-300 text-xs">{format(new Date(dc.dc_date), 'dd/MM/yyyy')}</TableCell>
-                        <TableCell className="font-mono text-xs text-slate-300">{dc.sales?.invoice_number || '-'}</TableCell>
-                        <TableCell className="font-semibold text-slate-200 text-xs">{dc.sales?.buyers?.company_name || '-'}</TableCell>
-                        <TableCell className="text-slate-300 text-xs font-mono">{dc.vehicle_no || '-'}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => navigate(`/delivery-challan/${dc.id}`)}
-                              className="h-8 w-8 text-slate-300 hover:text-white hover:bg-white/10"
-                              title="Print Delivery Challan"
-                            >
-                              <FileText className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                setDeletingDC({
-                                  id: dc.id,
-                                  dc_number: dc.dc_number,
-                                })
-                              }
-                              className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-white/10"
-                              title="Delete"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-12 text-slate-400">
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#0187DE]" />
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : filteredChallans.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-12 text-slate-400">
+                          No delivery challans found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredChallans.map((dc) => (
+                        <TableRow key={dc.id} className="border-white/5 hover:bg-white/5">
+                          <TableCell className="font-mono text-xs font-bold text-white">{dc.dc_number}</TableCell>
+                          <TableCell className="text-slate-300 text-xs">{format(new Date(dc.dc_date), 'dd/MM/yyyy')}</TableCell>
+                          <TableCell className="font-mono text-xs text-slate-300">{dc.sales?.invoice_number || '-'}</TableCell>
+                          <TableCell className="font-semibold text-slate-200 text-xs">{dc.sales?.buyers?.company_name || '-'}</TableCell>
+                          <TableCell className="text-slate-300 text-xs font-mono">{dc.vehicle_no || '-'}</TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => navigate(`/delivery-challan/${dc.id}`)}
+                                className="h-8 w-8 text-slate-300 hover:text-white hover:bg-white/10"
+                                title="Print Delivery Challan"
+                              >
+                                <FileText className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  setDeletingDC({
+                                    id: dc.id,
+                                    dc_number: dc.dc_number,
+                                  })
+                                }
+                                className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-white/10"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-          </div>
         )}
-      </div>
+          </div>
 
       {/* Generate New DC Dialog */}
-      <Dialog open={showNewDCDialog} onOpenChange={setShowNewDCDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Generate Delivery Challan</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">DC Number</label>
-              <p className="text-lg font-mono font-bold mt-1">{nextDCNumber || 'Loading...'}</p>
-            </div>
+        <Dialog open={showNewDCDialog} onOpenChange={setShowNewDCDialog}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Generate Delivery Challan</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">DC Number</label>
+                <p className="text-lg font-mono font-bold mt-1">{nextDCNumber || 'Loading...'}</p>
+              </div>
 
-            <div>
-              <label className="text-sm font-medium">DC Date</label>
-              <Input
-                type="date"
-                value={dcDate}
-                onChange={(e) => setDcDate(e.target.value)}
-                className="mt-1"
-              />
-            </div>
+              <div>
+                <label className="text-sm font-medium">DC Date</label>
+                <Input
+                  type="date"
+                  value={dcDate}
+                  onChange={(e) => setDcDate(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
 
-            <div>
-              <label className="text-sm font-medium">Select Sale Invoice *</label>
-              <Select value={selectedSaleId} onValueChange={setSelectedSaleId}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select a sale invoice..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {sales?.map((sale) => (
-                    <SelectItem key={sale.id} value={sale.id}>
-                      <span className="font-mono">{sale.invoice_number}</span>
-                      <span className="text-muted-foreground ml-2">
-                        — {sale.buyers?.company_name || 'Unknown'}
-                      </span>
-                      <span className="text-muted-foreground ml-2">
-                        ({format(new Date(sale.sale_date), 'dd/MM/yyyy')})
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              <div>
+                <label className="text-sm font-medium">Select Sale Invoice *</label>
+                <Select value={selectedSaleId} onValueChange={setSelectedSaleId}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select a sale invoice..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sales?.map((sale) => (
+                      <SelectItem key={sale.id} value={sale.id}>
+                        <span className="font-mono">{sale.invoice_number}</span>
+                        <span className="text-muted-foreground ml-2">
+                          — {sale.buyers?.company_name || 'Unknown'}
+                        </span>
+                        <span className="text-muted-foreground ml-2">
+                          ({format(new Date(sale.sale_date), 'dd/MM/yyyy')})
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="flex justify-end gap-3 pt-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowNewDCDialog(false);
-                  setSelectedSaleId('');
-                }}
+              <div className="flex justify-end gap-3 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowNewDCDialog(false);
+                    setSelectedSaleId('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleCreateDC}
+                  disabled={!selectedSaleId || !nextDCNumber || createDC.isPending}
+                >
+                  {createDC.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Generate DC
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation */}
+        <AlertDialog open={!!deletingDC} onOpenChange={() => setDeletingDC(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Delivery Challan</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete DC "{deletingDC?.dc_number}"? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                disabled={deleteDC.isPending}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateDC}
-                disabled={!selectedSaleId || !nextDCNumber || createDC.isPending}
-              >
-                {createDC.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Generate DC
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deletingDC} onOpenChange={() => setDeletingDC(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Delivery Challan</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete DC "{deletingDC?.dc_number}"? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleteDC.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteDC.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
+                {deleteDC.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+      );
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Pencil, Printer } from 'lucide-react';
+﻿import { ArrowLeft, ArrowRight, Pencil, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -72,7 +72,7 @@ export function PrintFloatingBar({
               className={cn(
                 'px-2.5 py-0.5 rounded-lg text-[11px] font-bold tracking-wide shrink-0',
                 isPaidOrAccepted
-                  ? 'bg-[#D4F53C]/15 text-[#D4F53C] border border-[#D4F53C]/30'
+                  ? 'bg-[#0187DE]/15 text-[#0187DE] border border-[#0187DE]/30'
                   : 'bg-[#0187DE]/20 text-[#5cb8ff] border border-[#0187DE]/35'
               )}
             >
@@ -88,7 +88,7 @@ export function PrintFloatingBar({
           </div>
 
           <div className="h-8 w-8 rounded-full bg-[#0B1437] border border-white/10 flex items-center justify-center shrink-0">
-            <ArrowRight className="h-3.5 w-3.5 text-[#D4F53C]" />
+            <ArrowRight className="h-3.5 w-3.5 text-[#0187DE]" />
           </div>
 
           <div className="flex-1 min-w-0 rounded-xl bg-[#0B1437] border border-white/10 px-3 py-2">
@@ -154,7 +154,7 @@ export function PrintFloatingBar({
           <button
             type="button"
             onClick={onPrint}
-            className="flex-1 h-11 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-[#0B0F14] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
+            className="flex-1 h-11 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
           >
             <Printer className="h-4 w-4" />
             <span>Print {docType}</span>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import {
   Plus,
   Search,
@@ -141,7 +141,7 @@ export default function Suppliers() {
               placeholder="Search supplier, code or contact..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -159,7 +159,7 @@ export default function Suppliers() {
             <button
               type="button"
               onClick={() => setIsFormOpen(true)}
-              className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+              className="h-9 px-4 sm:px-5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>Add Supplier</span>
@@ -185,7 +185,7 @@ export default function Suppliers() {
                       onClick={() => setStatusTab('all')}
                       className={cn(
                         'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                        statusTab === 'all' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                        statusTab === 'all' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                       )}
                     >
                       All ({statusCounts.all})
@@ -195,7 +195,7 @@ export default function Suppliers() {
                       onClick={() => setStatusTab('active')}
                       className={cn(
                         'px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                        statusTab === 'active' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                        statusTab === 'active' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                       )}
                     >
                       Active ({statusCounts.active})
@@ -205,7 +205,7 @@ export default function Suppliers() {
                       onClick={() => setStatusTab('inactive')}
                       className={cn(
                         'px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                        statusTab === 'inactive' ? 'bg-[#D4F53C] text-slate-950 shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
+                        statusTab === 'inactive' ? 'bg-[#0187DE] text-white shadow-sm font-extrabold' : 'text-slate-400 hover:text-white'
                       )}
                     >
                       Inactive ({statusCounts.inactive})
@@ -235,7 +235,7 @@ export default function Suppliers() {
                         <DropdownMenuItem onClick={() => setViewMode('table')} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2">
                           Switch to Table View
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setIsFormOpen(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#D4F53C] font-semibold">
+                        <DropdownMenuItem onClick={() => setIsFormOpen(true)} className="cursor-pointer rounded-xl text-xs hover:bg-white/5 px-3 py-2 text-[#0187DE] font-semibold">
                           Add New Supplier
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -388,7 +388,7 @@ export default function Suppliers() {
                           <span className="text-sm sm:text-base font-bold text-white truncate">
                             {currentSelectedSupplier.city || 'N/A'}{currentSelectedSupplier.state ? `, ${currentSelectedSupplier.state}` : ''}
                           </span>
-                          <MapPin className="h-4 w-4 text-[#D4F53C] shrink-0" />
+                          <MapPin className="h-4 w-4 text-[#0187DE] shrink-0" />
                         </div>
                       </div>
 
@@ -412,12 +412,12 @@ export default function Suppliers() {
                     {/* Middle Cards */}
                     <div className="py-5 sm:py-6">
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                        <div className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
+                        <div className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-extrabold text-white truncate">
                               {currentSelectedSupplier.phone || 'N/A'}
                             </span>
-                            <Phone className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors shrink-0" />
+                            <Phone className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors shrink-0" />
                           </div>
                           <div className="mt-2">
                             <span className="text-[11px] font-medium text-slate-400 truncate block">Phone</span>
@@ -425,12 +425,12 @@ export default function Suppliers() {
                           </div>
                         </div>
 
-                        <div className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
+                        <div className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-extrabold text-white font-mono truncate">
                               {currentSelectedSupplier.gst_no || 'Unregistered'}
                             </span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors shrink-0" />
+                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors shrink-0" />
                           </div>
                           <div className="mt-2">
                             <span className="text-[11px] font-medium text-slate-400 truncate block">GST Number</span>
@@ -438,12 +438,12 @@ export default function Suppliers() {
                           </div>
                         </div>
 
-                        <div className="bg-[#131926] border border-white/5 hover:border-[#D4F53C]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
+                        <div className="bg-[#131926] border border-white/5 hover:border-[#0187DE]/40 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[90px] sm:min-h-[95px] transition-colors group">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-extrabold text-white truncate">
                               {currentSelectedSupplier.bank_name || 'Not added'}
                             </span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#D4F53C] transition-colors shrink-0" />
+                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0187DE] transition-colors shrink-0" />
                           </div>
                           <div className="mt-2">
                             <span className="text-[11px] font-medium text-slate-400 truncate block">Bank Details</span>
@@ -455,9 +455,9 @@ export default function Suppliers() {
 
                         <div
                           onClick={() => setEditingSupplier(currentSelectedSupplier)}
-                          className="border border-dashed border-white/20 hover:border-[#D4F53C] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
+                          className="border border-dashed border-white/20 hover:border-[#0187DE] hover:bg-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-slate-400 hover:text-white cursor-pointer min-h-[90px] sm:min-h-[95px] transition-all group"
                         >
-                          <Edit className="h-5 w-5 text-slate-400 group-hover:text-[#D4F53C] transition-colors" />
+                          <Edit className="h-5 w-5 text-slate-400 group-hover:text-[#0187DE] transition-colors" />
                           <span className="text-[10px] mt-1 font-medium">Edit Supplier</span>
                         </div>
                       </div>
@@ -520,7 +520,7 @@ export default function Suppliers() {
                         <button
                           type="button"
                           onClick={() => setEditingSupplier(currentSelectedSupplier)}
-                          className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
+                          className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide shadow-lg shadow-lime-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 shrink-0"
                         >
                           <span>Edit supplier</span>
                         </button>
@@ -575,7 +575,7 @@ export default function Suppliers() {
                         <TableCell>
                           <span className={cn(
                             'px-2.5 py-0.5 rounded-full text-[10px] font-bold',
-                            supplier.is_active ? 'bg-[#D4F53C]/20 text-[#D4F53C]' : 'bg-white/10 text-slate-400'
+                            supplier.is_active ? 'bg-[#0187DE]/20 text-[#0187DE]' : 'bg-white/10 text-slate-400'
                           )}>
                             {supplier.is_active ? 'Active' : 'Inactive'}
                           </span>

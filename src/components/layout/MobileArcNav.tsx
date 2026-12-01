@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
-import { LucideIcon, LogOut } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -12,12 +12,11 @@ interface MobileArcNavProps {
   items: NavItem[];
   currentPath: string;
   onNavigate: (url: string) => void;
-  onSignOut: () => void;
 }
 
 const ITEM_HEIGHT = 60;
 
-export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: MobileArcNavProps) {
+export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const initialIndex = Math.max(
@@ -78,27 +77,17 @@ export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: Mobi
   return (
     <div className="flex flex-col h-full bg-[#0B0F14] text-white select-none relative overflow-hidden">
       {/* Top Header */}
-      <div className="px-6 pt-6 pb-2 flex items-start justify-between gap-3 z-10">
+      <div className="px-6 pt-6 pb-2 flex items-start justify-between gap-3 z-10 pr-20">
         <div>
           <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
             Select
             <br />
             Module
           </h2>
-          <p className="text-[11px] text-zinc-500 mt-1.5 leading-snug max-w-[170px]">
+          <p className="text-[11px] text-zinc-500 mt-1.5 leading-snug max-w-[190px]">
             Scroll or tap any module along the arc to navigate
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onSignOut}
-          title="Sign Out"
-          className="mt-1 mr-6 h-8 px-3 rounded-full bg-white/5 hover:bg-rose-500/15 border border-white/10 text-zinc-400 hover:text-rose-400 text-[11px] font-medium flex items-center gap-1.5 transition-colors"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Sign Out</span>
-        </button>
       </div>
 
       {/* Rotary Arc Scroll Area */}
@@ -119,7 +108,7 @@ export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: Mobi
 
         {/* Center Indicator Pill on the Arc */}
         <div
-          className="pointer-events-none absolute right-[18px] top-1/2 -translate-y-1/2 w-5 h-1.5 rounded-full bg-[#D4F53C] shadow-[0_0_12px_rgba(212,245,60,0.75)] z-20"
+          className="pointer-events-none absolute right-[18px] top-1/2 -translate-y-1/2 w-5 h-1.5 rounded-full bg-[#0187DE] shadow-[0_0_12px_rgba(1,135,222,0.75)] z-20"
         />
 
         {/* Scrollable Snap List */}
@@ -171,7 +160,7 @@ export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: Mobi
                   className={cn(
                     'h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-200',
                     isFocused
-                      ? 'bg-[#D4F53C] text-[#0B0F14] shadow-[0_0_24px_rgba(212,245,60,0.45)] scale-105'
+                      ? 'bg-[#0187DE] text-white shadow-[0_0_24px_rgba(1,135,222,0.45)] scale-105'
                       : 'bg-[#18181D] text-zinc-300 border border-white/10'
                   )}
                 >
@@ -188,7 +177,7 @@ export function MobileArcNav({ items, currentPath, onNavigate, onSignOut }: Mobi
         <button
           type="button"
           onClick={() => onNavigate(focusedItem.url)}
-          className="w-full h-12 rounded-full bg-[#D4F53C] hover:bg-[#dff96a] active:scale-[0.98] text-[#0B0F14] font-bold text-sm tracking-wide shadow-[0_8px_28px_rgba(212,245,60,0.28)] transition-all"
+          className="w-full h-12 rounded-full bg-[#0187DE] hover:bg-[#0277C5] active:scale-[0.98] text-white font-bold text-sm tracking-wide shadow-[0_8px_28px_rgba(1,135,222,0.28)] transition-all"
         >
           Open {focusedItem.title}
         </button>

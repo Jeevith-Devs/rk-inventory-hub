@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -17,7 +17,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-11 w-full items-center justify-between rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-white ring-offset-[#0B0F14] placeholder:text-zinc-400/70 transition-all hover:border-white/25 focus:outline-none focus:border-[#D4F53C]/80 focus:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-11 w-full items-center justify-between rounded-xl border border-white/[0.14] bg-white/[0.06] backdrop-blur-md px-3.5 py-2 text-sm text-white ring-offset-[#0B0F14] placeholder:text-zinc-400/70 transition-all hover:border-white/25 focus:outline-none focus:border-[#0187DE]/80 focus:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className,
     )}
     {...props}
@@ -112,7 +112,7 @@ const SelectItem = React.forwardRef<
   >
     <span className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4 text-[#D4F53C]" />
+        <Check className="h-4 w-4 text-[#0187DE]" />
       </SelectPrimitive.ItemIndicator>
     </span>
 

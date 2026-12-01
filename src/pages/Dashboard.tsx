@@ -1,16 +1,19 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  TrendingUp,
-  ShoppingCart,
-  Database,
-  AlertTriangle,
-  Package,
-  ArrowRight,
-  Boxes,
+  ArrowUpRight,
+  FileText,
   Layers,
+  Package,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Boxes,
   FileSpreadsheet,
   Wrench,
+  Printer,
+  ExternalLink,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -21,12 +24,12 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { format, subDays, startOfMonth, eachDayOfInterval, subMonths } from 'date-fns';
+import { format, subDays, subMonths } from 'date-fns';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useDashboardStats } from '@/hooks/useDashboard';
 import { useProducts } from '@/hooks/useProducts';
-import { useSales, extractLinkedPurchaseId } from '@/hooks/useSales';
-import { usePurchases, extractTransportCharges } from '@/hooks/usePurchases';
+import { useSales, getSaleProfit } from '@/hooks/useSales';
+import { usePurchases } from '@/hooks/usePurchases';
 import { cn } from '@/lib/utils';
 
 // Helper for formatting Indian Rupee currency
@@ -57,50 +60,18 @@ function getProductIcon(name: string = '', categoryName: string = '') {
   return <Package className="h-3.5 w-3.5" />;
 }
 
-// ─── Accurate Profit Calculation matching Reports.tsx ───────────────────────────
-// Calculates Cost of Goods Sold (COGS) for a sale based on linked purchase or purchase_price
-function getSaleCOGS(sale: any, purchases: any[] = []): number {
-  const linkedPurchaseId = extractLinkedPurchaseId(sale.notes);
-  const linkedPurchase = linkedPurchaseId ? purchases.find((p) => p.id === linkedPurchaseId) : null;
+// ─── Profit calculation uses shared calculateSaleCostBreakdown in useSales.ts ──
 
-  let totalCost = 0;
-  const totalTransport = linkedPurchase ? extractTransportCharges(linkedPurchase.notes) : 0;
-  const totalPurchaseQty = linkedPurchase
-    ? linkedPurchase.purchase_items?.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) || 0
-    : 0;
-  const transportCostPerUnit = totalPurchaseQty > 0 ? totalTransport / totalPurchaseQty : 0;
-
-  (sale.sale_items || []).forEach((saleItem: any) => {
-    let unitCost = 0;
-    if (linkedPurchase) {
-      const match = linkedPurchase.purchase_items?.find(
-        (pi: any) => pi.product_id === saleItem.product_id
-      );
-      if (match && match.quantity > 0) {
-        unitCost = ((match.total_amount || 0) / match.quantity) + transportCostPerUnit;
-      } else {
-        unitCost = saleItem.products?.purchase_price || 0;
-      }
-    } else {
-      unitCost = saleItem.products?.purchase_price || 0;
-    }
-    totalCost += unitCost * (saleItem.quantity || 0);
-  });
-
-  return totalCost;
+function getInitials(name: string = 'RK'): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'RK';
+  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
-
-// True Profit = Grand Total - COGS (matching Profit Report in Reports.tsx)
-function getSaleProfit(sale: any, purchases: any[] = []): number {
-  const saleAmount = sale.grand_total || 0;
-  const cost = getSaleCOGS(sale, purchases);
-  return saleAmount - cost;
-}
-// ─────────────────────────────────────────────────────────────────────────────
 
 type TimeRange = '1D' | '1W' | '1M' | '6M' | '1Y';
+type SheetTab = 'all' | 'unpaid' | 'low_stock';
 
-// Custom Tooltip component for the Business Performance chart
 function PerformanceTooltipContent({ active, payload, label }: any) {
   if (!active || !payload || !payload.length) return null;
 
@@ -126,7 +97,7 @@ function PerformanceTooltipContent({ active, payload, label }: any) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
+            <span className="h-2 w-2 rounded-full bg-[#F43F5E] shadow-[0_0_6px_#F43F5E]" />
             Purchases
           </span>
           <span className="font-mono font-semibold text-white">
@@ -135,7 +106,7 @@ function PerformanceTooltipContent({ active, payload, label }: any) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_6px_#10B981]" />
+            <span className="h-2 w-2 rounded-full bg-[#D4F53C] shadow-[0_0_6px_#D4F53C]" />
             Profit (Report)
           </span>
           <span className="font-mono font-semibold text-white">
@@ -151,20 +122,27 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { data: stats } = useDashboardStats();
   const { data: products = [], isLoading: isProductsLoading } = useProducts();
-  const { data: salesList = [] } = useSales();
+  const { data: salesList = [], isLoading: isSalesLoading } = useSales();
   const { data: purchasesList = [] } = usePurchases();
 
-  // State for This Month currency vs percentage toggle
-  const [metricUnit, setMetricUnit] = useState<'currency' | 'percent'>('currency');
-
-  // State for time range filter in Business Performance
   const [timeRange, setTimeRange] = useState<TimeRange>('1M');
 
+  // Filter bar states
+  const [customerFilter, setCustomerFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Bottom white sheet states
+  const [sheetTab, setSheetTab] = useState<SheetTab>('unpaid');
+  const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
   // -------------------------------------------------------------
-  // Compute Live Metrics from Database using Profit Report Formula
+  // Compute Live Metrics from Database
   // -------------------------------------------------------------
   const liveMetrics = useMemo(() => {
     const now = new Date();
+    const todayKey = format(now, 'yyyy-MM-dd');
     const currentYM = format(now, 'yyyy-MM');
     const lastMonthDate = subMonths(now, 1);
     const lastYM = format(lastMonthDate, 'yyyy-MM');
@@ -175,25 +153,38 @@ export default function Dashboard() {
     let lastMonthPurchases = 0;
     let thisMonthProfit = 0;
     let lastMonthProfit = 0;
+    let overdueAmount = 0;
+    let dueThisMonthAmount = 0;
 
-    // Aggregate real sales and calculate exact Profit Report figures
-    salesList.forEach((s) => {
+    salesList.forEach((s: any) => {
       const dateStr = (s.sale_date || s.created_at || '').substring(0, 10);
-      if (!dateStr) return;
       const ym = dateStr.substring(0, 7);
       const saleProfit = getSaleProfit(s, purchasesList);
+      const grand = s.grand_total || 0;
+      const paid = s.paid_amount || 0;
+      const balance = Math.max(0, grand - paid);
 
       if (ym === currentYM) {
-        thisMonthSales += s.grand_total || 0;
+        thisMonthSales += grand;
         thisMonthProfit += saleProfit;
       } else if (ym === lastYM) {
-        lastMonthSales += s.grand_total || 0;
+        lastMonthSales += grand;
         lastMonthProfit += saleProfit;
+      }
+
+      const isUnpaid = s.payment_status !== 'Paid' && balance > 0;
+      if (isUnpaid) {
+        const dueDate = s.due_date ? s.due_date.substring(0, 10) : null;
+        if (s.payment_status === 'Overdue' || (dueDate && dueDate < todayKey)) {
+          overdueAmount += balance;
+        }
+        if ((dueDate && dueDate.substring(0, 7) === currentYM) || ym === currentYM) {
+          dueThisMonthAmount += balance;
+        }
       }
     });
 
-    // Aggregate real purchases
-    purchasesList.forEach((p) => {
+    purchasesList.forEach((p: any) => {
       const dateStr = (p.purchase_date || p.created_at || '').substring(0, 10);
       if (!dateStr) return;
       const ym = dateStr.substring(0, 7);
@@ -204,7 +195,6 @@ export default function Dashboard() {
       }
     });
 
-    // Fallback to stats only if lists have not loaded yet
     if (salesList.length === 0 && stats?.monthlySales) {
       thisMonthSales = stats.monthlySales;
     }
@@ -212,12 +202,11 @@ export default function Dashboard() {
       thisMonthPurchases = stats.monthlyPurchases;
     }
 
-    // Stock value and low stock count from real products table
     let totalStockValue = 0;
     let lowStockCount = 0;
     let inStockCount = 0;
 
-    products.forEach((p) => {
+    products.forEach((p: any) => {
       const stock = p.current_stock || 0;
       const reorder = p.reorder_level || 0;
       const price = p.purchase_price || 0;
@@ -238,62 +227,154 @@ export default function Dashboard() {
       lowStockCount = stats.lowStockCount;
     }
 
-    // Accurate growth percentage calculations
     const salesGrowth = lastMonthSales > 0
       ? Math.round(((thisMonthSales - lastMonthSales) / lastMonthSales) * 100)
       : thisMonthSales > 0 ? 100 : 0;
-
-    const purchasesGrowth = lastMonthPurchases > 0
-      ? Math.round(((thisMonthPurchases - lastMonthPurchases) / lastMonthPurchases) * 100)
-      : thisMonthPurchases > 0 ? 100 : 0;
 
     const profitGrowth = lastMonthProfit !== 0
       ? Math.round(((thisMonthProfit - lastMonthProfit) / Math.abs(lastMonthProfit)) * 100)
       : thisMonthProfit > 0 ? 100 : 0;
 
+    // Last 3 months progress bars (collection completion & customer initials)
+    const monthlyBars = [2, 1, 0].map((offset) => {
+      const mDate = subMonths(now, offset);
+      const ym = format(mDate, 'yyyy-MM');
+      const monthLabel = format(mDate, 'MMM');
+
+      let totalBilled = 0;
+      let totalPaid = 0;
+      const customerSet = new Map<string, string>();
+
+      salesList.forEach((s: any) => {
+        const sDate = (s.sale_date || s.created_at || '').substring(0, 7);
+        if (sDate === ym) {
+          totalBilled += s.grand_total || 0;
+          totalPaid += s.payment_status === 'Paid' ? (s.grand_total || 0) : (s.paid_amount || 0);
+          const cname = s.buyers?.company_name || s.buyers?.name;
+          if (cname && !customerSet.has(cname)) {
+            customerSet.set(cname, getInitials(cname));
+          }
+        }
+      });
+
+      const pct = totalBilled > 0 ? Math.min(100, Math.round((totalPaid / totalBilled) * 100)) : 0;
+
+      return {
+        label: monthLabel,
+        totalBilled,
+        pct,
+        avatars: Array.from(customerSet.entries()).slice(0, 5),
+        extraCount: Math.max(0, customerSet.size - 5),
+      };
+    });
+
     return {
       thisMonthSales,
-      lastMonthSales,
       salesGrowth,
       thisMonthPurchases,
-      purchasesGrowth,
       thisMonthProfit,
       profitGrowth,
+      overdueAmount,
+      dueThisMonthAmount,
       totalStockValue,
       lowStockCount,
       inStockCount,
       totalProductsCount: products.length,
+      monthlyBars,
     };
   }, [salesList, purchasesList, products, stats]);
 
+  // Unique customer options for filter dropdown
+  const customerOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    salesList.forEach((s: any) => {
+      const name = s.buyers?.company_name || s.buyers?.name;
+      if (s.buyer_id && name) {
+        map.set(s.buyer_id, name);
+      }
+    });
+    return Array.from(map.entries());
+  }, [salesList]);
+
+  const unpaidSales = useMemo(
+    () => salesList.filter((s: any) => s.payment_status !== 'Paid'),
+    [salesList]
+  );
+
+  const lowStockProducts = useMemo(
+    () => products.filter((p: any) => (p.current_stock || 0) <= (p.reorder_level || 0)),
+    [products]
+  );
+
+  // Filtered sales for bottom sheet
+  const filteredSheetSales = useMemo(() => {
+    const base = sheetTab === 'unpaid' ? unpaidSales : salesList;
+    return base.filter((s: any) => {
+      if (customerFilter !== 'all' && s.buyer_id !== customerFilter) return false;
+      if (statusFilter !== 'all' && s.payment_status !== statusFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const inv = (s.invoice_number || '').toLowerCase();
+        const cname = (s.buyers?.company_name || s.buyers?.name || '').toLowerCase();
+        if (!inv.includes(q) && !cname.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [sheetTab, unpaidSales, salesList, customerFilter, statusFilter, searchQuery]);
+
+  const filteredLowStock = useMemo(() => {
+    if (!searchQuery.trim()) return lowStockProducts;
+    const q = searchQuery.toLowerCase();
+    return lowStockProducts.filter(
+      (p: any) =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.product_code || '').toLowerCase().includes(q)
+    );
+  }, [lowStockProducts, searchQuery]);
+
+  const activeSale = useMemo(() => {
+    if (filteredSheetSales.length === 0) return null;
+    return (
+      filteredSheetSales.find((s: any) => s.id === selectedSaleId) ||
+      filteredSheetSales[0]
+    );
+  }, [filteredSheetSales, selectedSaleId]);
+
+  const activeProduct = useMemo(() => {
+    if (filteredLowStock.length === 0) return null;
+    return (
+      filteredLowStock.find((p: any) => p.id === selectedProductId) ||
+      filteredLowStock[0]
+    );
+  }, [filteredLowStock, selectedProductId]);
+
+  const activeFilterCount =
+    (customerFilter !== 'all' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0);
+
   // -------------------------------------------------------------
-  // Compute Dynamic Chart Datasets using exact Profit Report logic
+  // Chart Dataset
   // -------------------------------------------------------------
   const chartData = useMemo(() => {
     const now = new Date();
 
     if (timeRange === '1M') {
-      const start = startOfMonth(now);
-      const end = now;
-      const days = eachDayOfInterval({ start, end });
-
+      const days = Array.from({ length: 30 }, (_, i) => subDays(now, 29 - i));
       return days.map((day) => {
         const dateKey = format(day, 'yyyy-MM-dd');
         let daySales = 0;
         let dayPurchases = 0;
         let dayProfit = 0;
 
-        salesList.forEach((s) => {
-          const sDate = (s.sale_date || s.created_at || '').substring(0, 10);
-          if (sDate === dateKey) {
+        salesList.forEach((s: any) => {
+          if ((s.sale_date || s.created_at || '').substring(0, 10) === dateKey) {
             daySales += s.grand_total || 0;
             dayProfit += getSaleProfit(s, purchasesList);
           }
         });
-
-        purchasesList.forEach((p) => {
-          const pDate = (p.purchase_date || p.created_at || '').substring(0, 10);
-          if (pDate === dateKey) {
+        purchasesList.forEach((p: any) => {
+          if ((p.purchase_date || p.created_at || '').substring(0, 10) === dateKey) {
             dayPurchases += p.total_amount || 0;
           }
         });
@@ -310,24 +391,20 @@ export default function Dashboard() {
 
     if (timeRange === '1W') {
       const days = Array.from({ length: 7 }, (_, i) => subDays(now, 6 - i));
-
       return days.map((day) => {
         const dateKey = format(day, 'yyyy-MM-dd');
         let daySales = 0;
         let dayPurchases = 0;
         let dayProfit = 0;
 
-        salesList.forEach((s) => {
-          const sDate = (s.sale_date || s.created_at || '').substring(0, 10);
-          if (sDate === dateKey) {
+        salesList.forEach((s: any) => {
+          if ((s.sale_date || s.created_at || '').substring(0, 10) === dateKey) {
             daySales += s.grand_total || 0;
             dayProfit += getSaleProfit(s, purchasesList);
           }
         });
-
-        purchasesList.forEach((p) => {
-          const pDate = (p.purchase_date || p.created_at || '').substring(0, 10);
-          if (pDate === dateKey) {
+        purchasesList.forEach((p: any) => {
+          if ((p.purchase_date || p.created_at || '').substring(0, 10) === dateKey) {
             dayPurchases += p.total_amount || 0;
           }
         });
@@ -345,12 +422,11 @@ export default function Dashboard() {
     if (timeRange === '1D') {
       const todayKey = format(now, 'yyyy-MM-dd');
       const timeSlots = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
-
       const todaySalesList = salesList.filter(
-        (s) => (s.sale_date || s.created_at || '').substring(0, 10) === todayKey
+        (s: any) => (s.sale_date || s.created_at || '').substring(0, 10) === todayKey
       );
       const todayPurchasesList = purchasesList.filter(
-        (p) => (p.purchase_date || p.created_at || '').substring(0, 10) === todayKey
+        (p: any) => (p.purchase_date || p.created_at || '').substring(0, 10) === todayKey
       );
 
       return timeSlots.map((slot) => {
@@ -359,31 +435,17 @@ export default function Dashboard() {
         let slotPurchases = 0;
         let slotProfit = 0;
 
-        todaySalesList.forEach((s) => {
-          if (s.created_at) {
-            const h = new Date(s.created_at).getHours();
-            if (Math.abs(h - slotHour) <= 1) {
-              slotSales += s.grand_total || 0;
-              slotProfit += getSaleProfit(s, purchasesList);
-            }
-          } else {
-            if (slot === '13:00') {
-              slotSales += s.grand_total || 0;
-              slotProfit += getSaleProfit(s, purchasesList);
-            }
+        todaySalesList.forEach((s: any) => {
+          const h = s.created_at ? new Date(s.created_at).getHours() : 13;
+          if (Math.abs(h - slotHour) <= 1) {
+            slotSales += s.grand_total || 0;
+            slotProfit += getSaleProfit(s, purchasesList);
           }
         });
-
-        todayPurchasesList.forEach((p) => {
-          if (p.created_at) {
-            const h = new Date(p.created_at).getHours();
-            if (Math.abs(h - slotHour) <= 1) {
-              slotPurchases += p.total_amount || 0;
-            }
-          } else {
-            if (slot === '13:00') {
-              slotPurchases += p.total_amount || 0;
-            }
+        todayPurchasesList.forEach((p: any) => {
+          const h = p.created_at ? new Date(p.created_at).getHours() : 13;
+          if (Math.abs(h - slotHour) <= 1) {
+            slotPurchases += p.total_amount || 0;
           }
         });
 
@@ -397,54 +459,21 @@ export default function Dashboard() {
       });
     }
 
-    if (timeRange === '6M') {
-      const months = Array.from({ length: 6 }, (_, i) => subMonths(now, 5 - i));
-
-      return months.map((m) => {
-        const yearMonth = format(m, 'yyyy-MM');
-        let mSales = 0;
-        let mPurchases = 0;
-        let mProfit = 0;
-
-        salesList.forEach((s) => {
-          if ((s.sale_date || s.created_at || '').substring(0, 7) === yearMonth) {
-            mSales += s.grand_total || 0;
-            mProfit += getSaleProfit(s, purchasesList);
-          }
-        });
-
-        purchasesList.forEach((p) => {
-          if ((p.purchase_date || p.created_at || '').substring(0, 7) === yearMonth) {
-            mPurchases += p.total_amount || 0;
-          }
-        });
-
-        return {
-          date: format(m, 'MMM'),
-          fullDate: format(m, 'MMMM yyyy'),
-          sales: Math.round(mSales),
-          purchases: Math.round(mPurchases),
-          profit: Math.round(mProfit),
-        };
-      });
-    }
-
-    // 1 Year (12 months)
-    const months = Array.from({ length: 12 }, (_, i) => subMonths(now, 11 - i));
+    const monthCount = timeRange === '6M' ? 6 : 12;
+    const months = Array.from({ length: monthCount }, (_, i) => subMonths(now, monthCount - 1 - i));
     return months.map((m) => {
       const yearMonth = format(m, 'yyyy-MM');
       let mSales = 0;
       let mPurchases = 0;
       let mProfit = 0;
 
-      salesList.forEach((s) => {
+      salesList.forEach((s: any) => {
         if ((s.sale_date || s.created_at || '').substring(0, 7) === yearMonth) {
           mSales += s.grand_total || 0;
           mProfit += getSaleProfit(s, purchasesList);
         }
       });
-
-      purchasesList.forEach((p) => {
+      purchasesList.forEach((p: any) => {
         if ((p.purchase_date || p.created_at || '').substring(0, 7) === yearMonth) {
           mPurchases += p.total_amount || 0;
         }
@@ -460,7 +489,6 @@ export default function Dashboard() {
     });
   }, [timeRange, salesList, purchasesList]);
 
-  // Max value in chart for dynamic Y-axis scaling
   const maxChartValue = useMemo(() => {
     let max = 10000;
     chartData.forEach((d) => {
@@ -472,316 +500,236 @@ export default function Dashboard() {
   }, [chartData]);
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-16">
-      {/* Top Application Header Dock Navigation */}
+    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col font-sans pb-14">
       <AppHeader title="Dashboard" />
 
-      {/* Main Dashboard Layout Container */}
-      <div className="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
 
-        {/* ========================================================
-            ROW 1: Top Cards ("This Month" + "Inventory Snapshot")
-           ======================================================== */}
+        {/* ─── Title & Top Actions Row ─────────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-3">
+          <div className="hidden sm:block" />
+
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+            Dashboard
+          </h1>
+
+          <div className="flex items-center justify-center sm:justify-end">
+            <button
+              type="button"
+              onClick={() => navigate('/sales/new')}
+              className="h-9 px-4 rounded-full bg-[#161B22] hover:bg-[#1E2530] border border-white/15 hover:border-white/30 text-white text-xs font-semibold flex items-center gap-2 transition-all"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#0187DE]" />
+              <span>Create an invoice</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── Top Bento Cards Row ─────────────────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          
-          {/* Card 1 (Left): "This Month" */}
-          <div className="lg:col-span-4 card-inner-glow border border-white/15 text-white rounded-[22px] p-6 relative flex flex-col justify-between overflow-hidden shadow-xl hover:border-white/25 transition-all">
-            
-            {/* Top row: Label + Currency/Percent switch pills */}
-            <div className="flex items-center justify-between">
-              <span className="text-xs sm:text-sm font-semibold text-slate-300">
-                This Month
-              </span>
-              
-              {/* Currency & Percentage Toggle Pills */}
-              <div className="flex items-center bg-[#131926] p-0.5 rounded-full border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setMetricUnit('currency')}
-                  className={cn(
-                    'h-6 px-2.5 rounded-full text-xs font-semibold transition-all',
-                    metricUnit === 'currency'
-                      ? 'bg-[#0187DE] text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  )}
-                  title="View in INR Currency"
-                >
-                  ₹
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMetricUnit('percent')}
-                  className={cn(
-                    'h-6 px-2.5 rounded-full text-xs font-semibold transition-all',
-                    metricUnit === 'percent'
-                      ? 'bg-[#0187DE] text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  )}
-                  title="View in Growth Percentage"
-                >
-                  %
-                </button>
-              </div>
-            </div>
 
-            {/* Middle & Bottom: Big Metric & Upward Wave Graphic */}
-            <div className="relative pt-6 pb-2 flex items-end justify-between">
+          {/* Left Bento Card: 3 KPIs + 3 Monthly Progress Bars */}
+          <div className="lg:col-span-8 bg-[#141920] border border-white/10 rounded-[28px] p-6 sm:p-7 flex flex-col justify-between gap-7 shadow-2xl">
+            {/* 3 KPI Metrics */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               <div>
-                <div className="flex items-center gap-2.5">
-                  <div className="h-6 w-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 shrink-0">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                  </div>
-                  <span className="text-2xl sm:text-3xl lg:text-[34px] font-black tracking-tight text-white leading-none">
-                    {metricUnit === 'currency'
-                      ? formatINR(liveMetrics.thisMonthSales)
-                      : `${liveMetrics.salesGrowth > 0 ? '+' : ''}${liveMetrics.salesGrowth}%`}
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-400 font-medium mt-2">
-                  {metricUnit === 'currency' ? 'Sales' : 'MoM Growth'}
+                <p className="text-xs font-medium text-slate-400">Overdue</p>
+                <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mt-1.5">
+                  {formatINR(liveMetrics.overdueAmount)}
                 </p>
+              </div>
 
-                <div className="flex items-center gap-1.5 mt-2">
+              <div>
+                <p className="text-xs font-medium text-slate-400">Due this month</p>
+                <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mt-1.5">
+                  {formatINR(liveMetrics.dueThisMonthAmount)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-slate-400">This month sales</p>
+                <div className="flex items-baseline gap-2.5 mt-1.5">
+                  <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                    {formatINR(liveMetrics.thisMonthSales)}
+                  </p>
                   <span
                     className={cn(
-                      'text-xs font-semibold flex items-center gap-0.5',
-                      liveMetrics.salesGrowth >= 0 ? 'text-emerald-600' : 'text-rose-400'
+                      'text-xs font-semibold',
+                      liveMetrics.salesGrowth >= 0 ? 'text-[#0187DE]' : 'text-rose-400'
                     )}
                   >
                     {liveMetrics.salesGrowth >= 0 ? '↑' : '↓'} {Math.abs(liveMetrics.salesGrowth)}%
                   </span>
-                  <span className="text-xs text-slate-500 font-normal">
-                    vs last month
-                  </span>
                 </div>
-              </div>
-
-              {/* Decorative smooth glowing upward curved sparkline graphic */}
-              <div className="pointer-events-none select-none shrink-0 pr-1 pb-1">
-                <svg
-                  viewBox="0 0 160 80"
-                  className="w-32 h-16 sm:w-36 sm:h-20 text-[#0187DE] drop-shadow-[0_0_10px_rgba(0,163,255,0.4)]"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="sparklineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#0187DE" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="#0187DE" stopOpacity="1" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 10,65 C 38,65 52,48 80,48 C 110,48 122,22 148,14"
-                    stroke="url(#sparklineGrad)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="148" cy="14" r="2.5" fill="#0187DE" />
-                  <path
-                    d="M 143,10 L 150,13 L 146,19"
-                    stroke="#0187DE"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
               </div>
             </div>
 
+            {/* 3 Monthly Hatched Lime Progress Bars + Customer Avatars */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              {liveMetrics.monthlyBars.map((m) => (
+                <div key={m.label} className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-300">{m.label}</span>
+                    <span className="text-slate-400 font-mono">{m.pct}% collected</span>
+                  </div>
+
+                  {/* Hatched Lime Bar */}
+                  <div className="h-3 w-full rounded-full bg-[#222933] overflow-hidden p-0.5 border border-white/5">
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${Math.max(m.pct, m.totalBilled > 0 ? 8 : 0)}%`,
+                        backgroundImage:
+                          'repeating-linear-gradient(135deg, #0187DE 0px, #0187DE 6px, #026CB3 6px, #026CB3 10px)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Overlapping Customer Initial Badges */}
+                  <div className="flex items-center justify-between pt-0.5">
+                    <div className="flex -space-x-2">
+                      {m.avatars.length > 0 ? (
+                        m.avatars.map(([cname, initials]) => (
+                          <div
+                            key={cname}
+                            title={cname}
+                            className="h-7 w-7 rounded-full bg-[#1E2530] border-2 border-[#141920] flex items-center justify-center text-[10px] font-bold text-slate-200"
+                          >
+                            {initials}
+                          </div>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-slate-500">No invoices</span>
+                      )}
+                      {m.extraCount > 0 && (
+                        <div className="h-7 w-7 rounded-full bg-[#0187DE] border-2 border-[#141920] flex items-center justify-center text-[10px] font-bold text-white">
+                          +{m.extraCount}
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {formatINR(m.totalBilled)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Section 2 (Right): "Inventory Snapshot" (4 KPI cards) */}
-          <div className="lg:col-span-8 flex flex-col justify-between space-y-2.5">
-            <h3 className="text-xs sm:text-sm font-semibold text-slate-400 px-1">
-              Inventory Snapshot
-            </h3>
+          {/* Right Bento Card: Stock Value + 3 Staggered Cards (with Lime Profit Highlight) */}
+          <div className="lg:col-span-4 bg-[#141920] border border-white/10 rounded-[28px] p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-slate-400">Total Stock Value</p>
+                <div className="flex items-center gap-2.5 mt-1.5">
+                  <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                    {formatINR(liveMetrics.totalStockValue)}
+                  </p>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#1E2530] border border-white/10 text-[11px] font-medium text-slate-300">
+                    {liveMetrics.inStockCount}/{liveMetrics.totalProductsCount} SKUs
+                  </span>
+                </div>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              
+              <button
+                type="button"
+                onClick={() => navigate('/products')}
+                className="h-9 w-9 rounded-full bg-[#1E2530] hover:bg-[#283140] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
+                title="Open Products"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* 3 Staggered Vertical Cards + White CTA */}
+            <div className="grid grid-cols-3 gap-2.5 items-end mt-5">
               {/* 1. Purchases */}
               <div
                 onClick={() => navigate('/purchases')}
-                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
+                className="bg-[#1E2530] hover:bg-[#252D3B] border border-white/5 rounded-2xl p-3 h-28 flex flex-col justify-between cursor-pointer transition-colors"
               >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-[#0187DE] group-hover:border-[#0187DE]/30 transition-colors">
-                    <ShoppingCart className="h-4 w-4" />
-                  </div>
-                  <span className="text-xs font-medium text-slate-400">
-                    Purchases
-                  </span>
-                </div>
-
-                <div className="mt-4">
-                  <p className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                    {formatINR(liveMetrics.thisMonthPurchases)}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-2">
-                    <span
-                      className={cn(
-                        'text-xs font-semibold flex items-center gap-0.5',
-                        liveMetrics.purchasesGrowth >= 0 ? 'text-emerald-400' : 'text-slate-400'
-                      )}
-                    >
-                      {liveMetrics.purchasesGrowth >= 0 ? '↑' : '↓'} {Math.abs(liveMetrics.purchasesGrowth)}%
-                    </span>
-                    <span className="text-xs text-slate-500 font-normal">
-                      vs last month
-                    </span>
-                  </div>
+                <span className="text-[11px] font-mono text-slate-300 truncate">
+                  {formatINR(liveMetrics.thisMonthPurchases)}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-white">Purchases</p>
+                  <p className="text-[10px] text-slate-400">This month</p>
                 </div>
               </div>
 
-              {/* 2. Profit (Calculated using Profit Report logic) */}
+              {/* 2. Tall Bright Blue Profit Card */}
               <div
                 onClick={() => navigate('/reports')}
-                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
+                className="bg-[#0187DE] hover:bg-[#0277C5] text-white rounded-2xl p-3.5 h-36 flex flex-col justify-between cursor-pointer transition-all shadow-[0_8px_24px_rgba(1,135,222,0.22)]"
               >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition-colors">
-                    <TrendingUp className="h-4 w-4" />
-                  </div>
-                  <span className="text-xs font-medium text-slate-400">
-                    Profit
-                  </span>
-                </div>
-
-                <div className="mt-4">
-                  <p className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                <span className="px-2 py-0.5 rounded-full bg-[#0B0F14] text-white text-[10px] font-bold w-fit">
+                  {liveMetrics.profitGrowth >= 0 ? `+${liveMetrics.profitGrowth}%` : `${liveMetrics.profitGrowth}%`}
+                </span>
+                <div>
+                  <p className="text-sm sm:text-base font-extrabold tracking-tight truncate">
                     {formatINR(liveMetrics.thisMonthProfit)}
                   </p>
-                  <div className="flex items-center gap-1.5 mt-2">
-                    <span
-                      className={cn(
-                        'text-xs font-semibold flex items-center gap-0.5',
-                        liveMetrics.profitGrowth >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                      )}
-                    >
-                      {liveMetrics.profitGrowth >= 0 ? '↑' : '↓'} {Math.abs(liveMetrics.profitGrowth)}%
-                    </span>
-                    <span className="text-xs text-slate-500 font-normal">
-                      vs last month
-                    </span>
-                  </div>
+                  <p className="text-[11px] font-bold text-white/80">Net Profit</p>
                 </div>
               </div>
 
-              {/* 3. Stock Value */}
-              <div
-                onClick={() => navigate('/products')}
-                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-cyan-400 group-hover:border-cyan-500/30 transition-colors">
-                    <Database className="h-4 w-4" />
-                  </div>
-                  <span className="text-xs font-medium text-slate-400">
-                    Stock Value
+              {/* 3. Low Stock + White CTA */}
+              <div className="flex flex-col gap-2">
+                <div
+                  onClick={() => {
+                    setSheetTab('low_stock');
+                  }}
+                  className="bg-[#1E2530] hover:bg-[#252D3B] border border-white/5 rounded-2xl p-3 h-[76px] flex flex-col justify-between cursor-pointer transition-colors"
+                >
+                  <span className="text-xs font-bold text-amber-400">
+                    {liveMetrics.lowStockCount} Low
                   </span>
+                  <p className="text-[11px] font-medium text-slate-300">Stock Alert</p>
                 </div>
 
-                <div className="mt-4">
-                  <p className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                    {formatINR(liveMetrics.totalStockValue)}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-2">
-                    <span className="text-xs font-semibold text-emerald-400">
-                      {liveMetrics.inStockCount} of {liveMetrics.totalProductsCount}
-                    </span>
-                    <span className="text-xs text-slate-500 font-normal">
-                      products in stock
-                    </span>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/sales/new')}
+                  className="h-8 w-full rounded-full bg-white hover:bg-slate-100 text-[#0B0F14] text-[11px] font-bold transition-colors shadow-sm"
+                >
+                  New Sale
+                </button>
               </div>
-
-              {/* 4. Low Stock */}
-              <div
-                onClick={() => navigate('/products')}
-                className="card-inner-glow border border-white/15 text-white rounded-[22px] p-5 flex flex-col justify-between hover:border-white/25 transition-all cursor-pointer group shadow-xl"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-400/90 group-hover:text-amber-400 group-hover:border-amber-400/30 transition-colors">
-                    <AlertTriangle className="h-4 w-4" />
-                  </div>
-                  <span className="text-xs font-medium text-slate-400">
-                    Low Stock
-                  </span>
-                </div>
-
-                <div className="mt-4">
-                  <p className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                    {liveMetrics.lowStockCount}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-2">
-                    {liveMetrics.lowStockCount === 0 ? (
-                      <>
-                        <span className="text-xs font-semibold text-emerald-600">
-                          ✓ Healthy
-                        </span>
-                        <span className="text-xs text-slate-500 font-normal">
-                          all stock normal
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-xs font-semibold text-amber-400 flex items-center gap-0.5">
-                          ⚠ {liveMetrics.lowStockCount} {liveMetrics.lowStockCount === 1 ? 'item' : 'items'}
-                        </span>
-                        <span className="text-xs text-slate-500 font-normal">
-                          needs attention
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
             </div>
           </div>
 
         </div>
 
-        {/* ========================================================
-            ROW 2: "Business Performance" Multi-Line Area Chart Card
-           ======================================================== */}
-        <div className="card-inner-glow border border-white/15 text-white rounded-[24px] p-6 sm:p-7 shadow-2xl relative overflow-hidden">
-          
-          {/* Header Row: Title & Legends on Left, Time Range Filter on Right */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
-            
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+        {/* ─── Business Performance Chart ──────────────────────────────── */}
+        <div className="bg-[#141920] border border-white/10 rounded-[28px] p-6 shadow-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">
+            <div className="flex flex-wrap items-center gap-5">
+              <h3 className="text-base font-bold text-white tracking-tight">
                 Business Performance
               </h3>
-
-              <div className="flex items-center gap-4 sm:gap-6">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <span className="h-2 w-2 rounded-full bg-[#0187DE] shadow-[0_0_8px_rgba(0,163,255,0.8)]" />
-                  <span>Sales</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
-                  <span>Purchases</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                  <span>Profit</span>
-                </div>
+              <div className="flex items-center gap-4 text-xs text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#0187DE]" /> Sales
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#F43F5E]" /> Purchases
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#D4F53C]" /> Profit
+                </span>
               </div>
             </div>
 
-            {/* Time Range Pills (1D, 1W, 1M, 6M, 1Y) */}
-            <div className="flex items-center bg-[#131926] p-1 rounded-full border border-white/10 self-start sm:self-auto">
+            <div className="flex items-center bg-[#0B0F14] p-1 rounded-full border border-white/10 self-start sm:self-auto">
               {(['1D', '1W', '1M', '6M', '1Y'] as TimeRange[]).map((period) => (
                 <button
                   key={period}
                   type="button"
                   onClick={() => setTimeRange(period)}
                   className={cn(
-                    'px-3 sm:px-3.5 py-1 rounded-full text-xs font-semibold transition-all',
+                    'px-3 py-1 rounded-full text-xs font-semibold transition-all',
                     timeRange === period
-                      ? 'bg-[#0187DE] text-white shadow-md shadow-[#0187DE]/30'
+                      ? 'bg-[#0187DE] text-white'
                       : 'text-slate-400 hover:text-white'
                   )}
                 >
@@ -789,253 +737,519 @@ export default function Dashboard() {
                 </button>
               ))}
             </div>
-
           </div>
 
-          {/* Recharts Area Chart */}
-          <div className="w-full h-[280px] sm:h-[340px] pt-2">
+          <div className="h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={chartData}
-                margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-              >
+              <AreaChart data={chartData} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="dashSalesGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0187DE" stopOpacity={0.35} />
                     <stop offset="95%" stopColor="#0187DE" stopOpacity={0.0} />
                   </linearGradient>
-
-                  <linearGradient id="purchasesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.0} />
-                  </linearGradient>
-
-                  <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
+                  <linearGradient id="dashProfitGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#D4F53C" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#D4F53C" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-
-                <CartesianGrid
-                  stroke="rgba(255, 255, 255, 0.04)"
-                  vertical={false}
-                />
-
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.06)" />
                 <XAxis
                   dataKey="date"
-                  tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
-                  dy={10}
+                  tickLine={false}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  dy={8}
                 />
-
                 <YAxis
-                  tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
-                  tickFormatter={(val) => (val === 0 ? '0' : `${Math.round(val / 1000)}k`)}
+                  tickLine={false}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
                   domain={[0, maxChartValue]}
+                  tickFormatter={(val) => (val >= 1000 ? `${Math.round(val / 1000)}k` : val)}
+                  width={42}
                 />
-
-                <Tooltip
-                  content={<PerformanceTooltipContent />}
-                  cursor={{ stroke: 'rgba(255, 255, 255, 0.25)', strokeDasharray: '3 3' }}
+                <Tooltip content={<PerformanceTooltipContent />} />
+                <Area
+                  type="monotone"
+                  dataKey="purchases"
+                  stroke="#F43F5E"
+                  strokeWidth={2}
+                  fillOpacity={0}
                 />
-
-                {/* 1. Sales Area (Top Blue Line with Glow) */}
+                <Area
+                  type="monotone"
+                  dataKey="profit"
+                  stroke="#D4F53C"
+                  strokeWidth={2}
+                  fill="url(#dashProfitGrad)"
+                />
                 <Area
                   type="monotone"
                   dataKey="sales"
                   stroke="#0187DE"
                   strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#salesGrad)"
-                  activeDot={{
-                    r: 5,
-                    fill: '#0187DE',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                    filter: 'drop-shadow(0 0 8px rgba(0,163,255,0.8))',
-                  }}
-                />
-
-                {/* 2. Purchases Area (Middle Slate Blue Line) */}
-                <Area
-                  type="monotone"
-                  dataKey="purchases"
-                  stroke="#38BDF8"
-                  strokeWidth={1.8}
-                  fillOpacity={1}
-                  fill="url(#purchasesGrad)"
-                  activeDot={{
-                    r: 4.5,
-                    fill: '#38BDF8',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
-                />
-
-                {/* 3. Profit Area (Bottom Green Line - Accurate COGS Profit) */}
-                <Area
-                  type="monotone"
-                  dataKey="profit"
-                  stroke="#10B981"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#profitGrad)"
-                  activeDot={{
-                    r: 4.5,
-                    fill: '#10B981',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
+                  fill="url(#dashSalesGrad)"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-
         </div>
 
-        {/* ========================================================
-            ROW 3: "Current Stock" Live Table Card
-           ======================================================== */}
-        <div className="card-inner-glow border border-white/15 text-white rounded-[24px] p-6 sm:p-7 shadow-2xl">
-          
-          {/* Header Row: Package Icon + Title on Left, View All link on Right */}
-          <div className="flex items-center justify-between pb-5 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300">
-                <Package className="h-4 w-4" />
-              </div>
-              <h3 className="text-base font-bold text-white tracking-tight">
-                Current Stock
-              </h3>
-              <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">
-                {products.length} Products
+        {/* ─── Active Filters Bar ──────────────────────────────────────── */}
+        <div className="flex flex-wrap items-center gap-3 pt-1 pb-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300 mr-1">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+            <span>Active filters</span>
+            <span className="h-5 min-w-[20px] px-1.5 rounded-full bg-white text-[#0B0F14] text-[11px] font-bold flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          </div>
+
+          <select
+            value={customerFilter}
+            onChange={(e) => setCustomerFilter(e.target.value)}
+            className="h-9 px-3.5 rounded-full bg-[#141920] border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-[#0187DE]"
+          >
+            <option value="all">All customers</option>
+            {customerOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 px-3.5 rounded-full bg-[#141920] border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-[#0187DE]"
+          >
+            <option value="all">All statuses</option>
+            <option value="Unpaid">Unpaid</option>
+            <option value="Partial">Partial</option>
+            <option value="Overdue">Overdue</option>
+            <option value="Paid">Paid</option>
+          </select>
+
+          <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search invoice # or customer..."
+              className="w-full h-9 pl-9 pr-4 rounded-full bg-[#141920] border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#0187DE]"
+            />
+          </div>
+        </div>
+
+        {/* ─── Bottom White Sheet with Top-Center Protruding Notch ─────── */}
+        <div className="relative bg-white text-slate-900 rounded-[30px] p-5 sm:p-7 pt-10 shadow-2xl">
+          {/* Protruding Center Dark Notch Tabs */}
+          <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-[#0B0F14] p-1.5 rounded-full flex items-center gap-1 shadow-xl border border-white/10 z-10 max-w-[92vw] overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setSheetTab('all')}
+              className={cn(
+                'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5',
+                sheetTab === 'all'
+                  ? 'bg-[#0187DE] text-white font-bold'
+                  : 'text-slate-300 hover:text-white'
+              )}
+            >
+              <span>All Invoices</span>
+              <span className={cn('px-1.5 py-0.2 rounded-full text-[10px]', sheetTab === 'all' ? 'bg-[#0B0F14] text-white' : 'bg-white/10 text-slate-300')}>
+                {salesList.length}
               </span>
-            </div>
+            </button>
 
             <button
               type="button"
-              onClick={() => navigate('/products')}
-              className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors group"
+              onClick={() => setSheetTab('unpaid')}
+              className={cn(
+                'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5',
+                sheetTab === 'unpaid'
+                  ? 'bg-[#0187DE] text-white font-bold'
+                  : 'text-slate-300 hover:text-white'
+              )}
             >
-              <span>View All</span>
-              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+              <span>Unpaid</span>
+              <span className={cn('px-1.5 py-0.2 rounded-full text-[10px]', sheetTab === 'unpaid' ? 'bg-[#0B0F14] text-white' : 'bg-white/10 text-slate-300')}>
+                {unpaidSales.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSheetTab('low_stock')}
+              className={cn(
+                'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5',
+                sheetTab === 'low_stock'
+                  ? 'bg-[#0187DE] text-white font-bold'
+                  : 'text-slate-300 hover:text-white'
+              )}
+            >
+              <span>Low Stock</span>
+              <span className={cn('px-1.5 py-0.2 rounded-full text-[10px]', sheetTab === 'low_stock' ? 'bg-[#0B0F14] text-white' : 'bg-white/10 text-slate-300')}>
+                {lowStockProducts.length}
+              </span>
             </button>
           </div>
 
-          {/* Table Container */}
-          <div className="overflow-x-auto pt-2">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-white/10 text-slate-400 font-semibold">
-                  <th className="py-3.5 px-3 w-12">#</th>
-                  <th className="py-3.5 px-4">Product</th>
-                  <th className="py-3.5 px-4">SKU</th>
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Quantity</th>
-                  <th className="py-3.5 px-4 text-right">Status</th>
-                </tr>
-              </thead>
+          {/* Sheet Header */}
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+              {sheetTab === 'unpaid'
+                ? 'Unpaid Invoices'
+                : sheetTab === 'all'
+                  ? 'All Invoices'
+                  : 'Low Stock Products'}
+            </h2>
 
-              <tbody className="divide-y divide-white/5">
-                {isProductsLoading ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
-                      Loading current stock...
-                    </td>
-                  </tr>
-                ) : products.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
-                      No products found in inventory.
-                    </td>
-                  </tr>
+            <button
+              type="button"
+              onClick={() => navigate(sheetTab === 'low_stock' ? '/products' : '/sales')}
+              className="h-8 px-3.5 rounded-full border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-colors"
+            >
+              <span>View All</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Sheet Split Content */}
+          {sheetTab !== 'low_stock' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              {/* Left List */}
+              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+                {isSalesLoading ? (
+                  <p className="text-xs text-slate-400 py-10 text-center">Loading invoices...</p>
+                ) : filteredSheetSales.length === 0 ? (
+                  <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl">
+                    <p className="text-sm font-medium text-slate-600">No invoices match your filters</p>
+                  </div>
                 ) : (
-                  products.map((product, index) => {
-                    const stock = product.current_stock || 0;
-                    const reorder = product.reorder_level || 0;
-                    const categoryName = (product as any).categories?.name || 'General';
-
-                    // Determine stock status
-                    let statusLabel = 'In Stock';
-                    let statusColor = 'emerald';
-                    if (stock <= 0) {
-                      statusLabel = 'Out of Stock';
-                      statusColor = 'rose';
-                    } else if (stock <= reorder) {
-                      statusLabel = 'Low Stock';
-                      statusColor = 'amber';
-                    }
+                  filteredSheetSales.map((sale: any) => {
+                    const isSelected = activeSale?.id === sale.id;
+                    const customerName = sale.buyers?.company_name || sale.buyers?.name || 'Customer';
+                    const statusLabel = sale.payment_status || 'Unpaid';
 
                     return (
-                      <tr
-                        key={product.id}
-                        onClick={() => navigate('/products')}
-                        className="hover:bg-white/[0.02] transition-colors cursor-pointer group"
+                      <button
+                        key={sale.id}
+                        type="button"
+                        onClick={() => setSelectedSaleId(sale.id)}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-full text-left transition-all',
+                          isSelected
+                            ? 'bg-[#0B0F14] text-white shadow-lg'
+                            : 'hover:bg-slate-100 text-slate-800'
+                        )}
                       >
-                        {/* 1. # Column */}
-                        <td className="py-3.5 px-3 text-slate-400 font-mono">
-                          {index + 1}
-                        </td>
-
-                        {/* 2. Product Name with Icon */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="h-7 w-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 group-hover:text-white transition-colors shrink-0">
-                              {getProductIcon(product.name, categoryName)}
-                            </div>
-                            <span className="font-semibold text-white group-hover:text-[#0187DE] transition-colors">
-                              {product.name}
-                            </span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={cn(
+                              'h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0',
+                              isSelected ? 'bg-[#0187DE] text-white' : 'bg-slate-200 text-slate-700'
+                            )}
+                          >
+                            {getInitials(customerName)}
                           </div>
-                        </td>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">
+                              # {sale.invoice_number}
+                            </p>
+                            <p className={cn('text-[11px] truncate', isSelected ? 'text-slate-400' : 'text-slate-500')}>
+                              {customerName}
+                            </p>
+                          </div>
+                        </div>
 
-                        {/* 3. SKU Column */}
-                        <td className="py-3.5 px-4 font-mono text-slate-400">
-                          {product.product_code || '—'}
-                        </td>
-
-                        {/* 4. Category Column */}
-                        <td className="py-3.5 px-4 text-slate-300">
-                          {categoryName}
-                        </td>
-
-                        {/* 5. Quantity Column */}
-                        <td className="py-3.5 px-4 font-mono font-medium text-slate-200">
-                          {stock.toLocaleString('en-IN')} {product.unit || ''}
-                        </td>
-
-                        {/* 6. Status Column with Glowing Dot */}
-                        <td className="py-3.5 px-4 text-right">
-                          {statusColor === 'emerald' && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 text-xs font-medium">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#10B981]" />
-                              {statusLabel}
-                            </span>
+                        <span
+                          className={cn(
+                            'px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0',
+                            isSelected
+                              ? 'bg-white text-[#0B0F14]'
+                              : statusLabel === 'Paid'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : statusLabel === 'Overdue'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-slate-100 text-slate-600'
                           )}
-                          {statusColor === 'amber' && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-medium">
-                              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_#F59E0B]" />
-                              {statusLabel}
-                            </span>
-                          )}
-                          {statusColor === 'rose' && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 text-xs font-medium">
-                              <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_6px_#F43F5E]" />
-                              {statusLabel}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
+                        >
+                          {statusLabel}
+                        </span>
+
+                        <span className="text-xs font-bold font-mono shrink-0">
+                          {formatINR(sale.grand_total)}
+                        </span>
+                      </button>
                     );
                   })
                 )}
-              </tbody>
-            </table>
-          </div>
+              </div>
 
+              {/* Right Dark Detail Card */}
+              <div className="lg:col-span-7 bg-[#141920] text-white rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-xl">
+                {activeSale ? (
+                  <>
+                    {/* Top Info Row */}
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] text-slate-400">Invoice details</p>
+                        <div className="flex items-center gap-2.5 mt-1">
+                          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
+                            # {activeSale.invoice_number}
+                          </h3>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#1E2530] border border-white/10 text-[11px] font-medium text-slate-300">
+                            {activeSale.payment_status || 'Unpaid'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] text-slate-400">Company</p>
+                        <p className="text-base sm:text-lg font-bold text-white mt-1 truncate max-w-[180px]">
+                          {activeSale.buyers?.company_name || activeSale.buyers?.name || '—'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] text-slate-400">Customer</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="h-7 w-7 rounded-full bg-[#0187DE] flex items-center justify-center text-[10px] font-bold">
+                            {getInitials(activeSale.buyers?.name || activeSale.buyers?.company_name)}
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-white leading-tight">
+                              {activeSale.buyers?.name || '—'}
+                            </p>
+                            <p className="text-[10px] text-slate-400 leading-tight">
+                              {activeSale.sale_date ? format(new Date(activeSale.sale_date), 'dd MMM yyyy') : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Middle Row: Up to 3 Line-Item Mini-Cards + "+" Action Card */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {(activeSale.sale_items || []).slice(0, 3).map((item: any, idx: number) => (
+                        <div
+                          key={item.id || idx}
+                          onClick={() => navigate(`/invoice/${activeSale.id}`)}
+                          className="bg-[#1E2530] hover:bg-[#252D3B] border border-white/5 rounded-2xl p-3.5 flex flex-col justify-between h-24 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-sm font-bold font-mono text-white truncate">
+                              {formatINR(item.total_amount)}
+                            </span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-slate-300 truncate">
+                              {item.products?.name || 'Item'}
+                            </p>
+                            <p className="text-[10px] text-slate-500">
+                              Qty: {item.quantity}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/invoice/${activeSale.id}`)}
+                        className="bg-[#1E2530]/60 hover:bg-[#1E2530] border border-dashed border-white/15 hover:border-[#0187DE]/60 rounded-2xl h-24 flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-[#0187DE] transition-colors"
+                        title="View Full Invoice"
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span className="text-[10px] font-semibold">
+                          {(activeSale.sale_items?.length || 0) > 3
+                            ? `+${activeSale.sale_items.length - 3} more`
+                            : 'Full View'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Bottom Row: Totals & Lime CTA */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
+                      <div className="flex flex-wrap items-center gap-6">
+                        <div>
+                          <p className="text-[10px] text-slate-400">Sub Total</p>
+                          <p className="text-sm sm:text-base font-bold font-mono">
+                            {formatINR(activeSale.subtotal ?? activeSale.grand_total)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-slate-400">Total</p>
+                          <p className="text-sm sm:text-base font-bold font-mono">
+                            {formatINR(activeSale.grand_total)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-slate-400">Balance Due</p>
+                          <p className="text-sm sm:text-base font-bold font-mono text-[#0187DE]">
+                            {formatINR(
+                              Math.max(0, (activeSale.grand_total || 0) - (activeSale.paid_amount || 0))
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/invoice/${activeSale.id}`)}
+                          className="h-9 w-9 rounded-full bg-[#1E2530] hover:bg-[#283140] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors"
+                          title="Print Invoice"
+                        >
+                          <Printer className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/invoice/${activeSale.id}`)}
+                          className="h-9 px-4 rounded-full bg-[#0187DE] hover:bg-[#0277C5] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-lg"
+                        >
+                          <span>Open Invoice</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full flex items-center justify-center py-14 text-sm text-slate-400">
+                    Select an invoice on the left to view details
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* Low Stock Tab Split View */
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+                {isProductsLoading ? (
+                  <p className="text-xs text-slate-400 py-10 text-center">Loading products...</p>
+                ) : filteredLowStock.length === 0 ? (
+                  <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl">
+                    <p className="text-sm font-medium text-emerald-600">All products are sufficiently stocked</p>
+                  </div>
+                ) : (
+                  filteredLowStock.map((product: any) => {
+                    const isSelected = activeProduct?.id === product.id;
+                    const stock = product.current_stock || 0;
+                    return (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => setSelectedProductId(product.id)}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-full text-left transition-all',
+                          isSelected
+                            ? 'bg-[#0B0F14] text-white shadow-lg'
+                            : 'hover:bg-slate-100 text-slate-800'
+                        )}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={cn(
+                              'h-9 w-9 rounded-full flex items-center justify-center shrink-0',
+                              isSelected ? 'bg-[#0187DE] text-white' : 'bg-slate-200 text-slate-700'
+                            )}
+                          >
+                            {getProductIcon(product.name, product.categories?.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">{product.name}</p>
+                            <p className={cn('text-[11px] truncate', isSelected ? 'text-slate-400' : 'text-slate-500')}>
+                              {product.product_code || 'No SKU'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={cn(
+                            'px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0',
+                            stock <= 0
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-amber-100 text-amber-800'
+                          )}
+                        >
+                          {stock <= 0 ? 'Out of Stock' : 'Low Stock'}
+                        </span>
+
+                        <span className="text-xs font-bold font-mono shrink-0">
+                          {stock} {product.unit || ''}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="lg:col-span-7 bg-[#141920] text-white rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-xl">
+                {activeProduct ? (
+                  <>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] text-slate-400">Product details</p>
+                        <div className="flex items-center gap-2.5 mt-1">
+                          <h3 className="text-xl font-bold tracking-tight">{activeProduct.name}</h3>
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold flex items-center gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            {(activeProduct.current_stock || 0) <= 0 ? 'Out of Stock' : 'Low Stock'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] text-slate-400">SKU</p>
+                        <p className="text-sm font-mono font-bold mt-1">
+                          {activeProduct.product_code || '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-[#1E2530] rounded-2xl p-3.5">
+                        <p className="text-[11px] text-slate-400">Current Stock</p>
+                        <p className="text-lg font-bold font-mono mt-1">
+                          {activeProduct.current_stock || 0} {activeProduct.unit || ''}
+                        </p>
+                      </div>
+                      <div className="bg-[#1E2530] rounded-2xl p-3.5">
+                        <p className="text-[11px] text-slate-400">Reorder Level</p>
+                        <p className="text-lg font-bold font-mono mt-1">
+                          {activeProduct.reorder_level || 0} {activeProduct.unit || ''}
+                        </p>
+                      </div>
+                      <div className="bg-[#1E2530] rounded-2xl p-3.5">
+                        <p className="text-[11px] text-slate-400">Purchase Price</p>
+                        <p className="text-lg font-bold font-mono mt-1">
+                          {formatINR(activeProduct.purchase_price)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                      <p className="text-xs text-slate-400">
+                        Category: <span className="text-white font-semibold">{activeProduct.categories?.name || 'General'}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/purchases/new')}
+                        className="h-9 px-4 rounded-full bg-[#0187DE] hover:bg-[#0277C5] text-white text-xs font-bold transition-colors"
+                      >
+                        Restock / New Purchase
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full flex items-center justify-center py-14 text-sm text-slate-400">
+                    No low stock products to display
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
       </div>

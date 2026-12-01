@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -273,7 +273,7 @@ export default function Expenses() {
               placeholder="Search reference, party, or category..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#D4F53C] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
+              className="w-full bg-[#121826] border border-white/10 hover:border-white/20 focus:border-[#0187DE] text-white rounded-full pl-10 pr-4 py-2 text-xs placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
 
@@ -302,7 +302,7 @@ export default function Expenses() {
                   type="button"
                   className="h-9 px-3.5 rounded-full bg-[#121826] border border-white/10 hover:border-white/30 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all hover:bg-white/5 shrink-0"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#D4F53C]" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#0187DE]" />
                   <span className="hidden sm:inline">Export FY</span>
                 </button>
               </DialogTrigger>
@@ -338,7 +338,7 @@ export default function Expenses() {
                     <button
                       type="button"
                       onClick={handleExportExcel}
-                      className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm flex items-center justify-center gap-1.5"
+                      className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm flex items-center justify-center gap-1.5"
                     >
                       <Download className="h-4 w-4" />
                       Download
@@ -361,7 +361,7 @@ export default function Expenses() {
               <DialogTrigger asChild>
                 <button
                   type="button"
-                  className="h-9 px-4 sm:px-5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+                  className="h-9 px-4 sm:px-5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs tracking-wide flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Add Expense</span>
@@ -437,7 +437,7 @@ export default function Expenses() {
                     </button>
                     <button
                       type="submit"
-                      className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm"
+                      className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm"
                     >
                       Save Expense
                     </button>
@@ -463,8 +463,8 @@ export default function Expenses() {
             <span className="text-lg sm:text-xl font-extrabold font-mono text-amber-400 mt-0.5 block">{formatINR(totalOther)}</span>
           </div>
           <div className="rounded-2xl bg-[#0D152B] border border-white/10 p-4">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#D4F53C] block">Net Cashflow</span>
-            <span className={cn('text-lg sm:text-xl font-extrabold font-mono mt-0.5 block', netBalance >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0187DE] block">Net Cashflow</span>
+            <span className={cn('text-lg sm:text-xl font-extrabold font-mono mt-0.5 block', netBalance >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
               {formatINR(netBalance)}
             </span>
           </div>
@@ -496,7 +496,7 @@ export default function Expenses() {
                       }}
                       className={cn(
                         'px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0',
-                        filterType === t.key ? 'bg-[#D4F53C] text-slate-950 font-extrabold' : 'text-slate-400 hover:text-white'
+                        filterType === t.key ? 'bg-[#0187DE] text-white font-extrabold' : 'text-slate-400 hover:text-white'
                       )}
                     >
                       {t.label}
@@ -576,7 +576,7 @@ export default function Expenses() {
                           <p className={cn(
                             'text-xs sm:text-sm font-extrabold font-mono',
                             entry.amount >= 0
-                              ? isSelected ? 'text-[#D4F53C]' : 'text-emerald-600'
+                              ? isSelected ? 'text-[#0187DE]' : 'text-emerald-600'
                               : isSelected ? 'text-rose-400' : 'text-rose-600'
                           )}>
                             {entry.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(entry.amount))}
@@ -623,7 +623,7 @@ export default function Expenses() {
                     <div className="py-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="bg-[#131926] border border-white/5 rounded-2xl p-4 flex flex-col justify-between min-h-[100px]">
                         <div className="flex items-center justify-between">
-                          <span className={cn('text-lg font-extrabold font-mono', currentSelected.amount >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                          <span className={cn('text-lg font-extrabold font-mono', currentSelected.amount >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
                             {currentSelected.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(currentSelected.amount))}
                           </span>
                           <ArrowUpRight className="h-4 w-4 text-slate-400" />
@@ -641,7 +641,7 @@ export default function Expenses() {
 
                     <div className="pt-5 border-t border-white/10 flex items-center justify-between flex-wrap gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-[#D4F53C] block">Period Net Cashflow</span>
+                        <span className="text-[10px] uppercase font-bold text-[#0187DE] block">Period Net Cashflow</span>
                         <span className="text-lg font-extrabold font-mono text-white">{formatINR(netBalance)}</span>
                       </div>
 
@@ -659,7 +659,7 @@ export default function Expenses() {
                         <button
                           type="button"
                           onClick={() => setIsDialogOpen(true)}
-                          className="px-6 py-2.5 rounded-full bg-[#D4F53C] hover:bg-[#c2e32b] text-slate-950 font-extrabold text-xs tracking-wide flex items-center gap-1.5"
+                          className="px-6 py-2.5 rounded-full bg-[#0187DE] hover:bg-[#c2e32b] text-white font-extrabold text-xs tracking-wide flex items-center gap-1.5"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Add Expense</span>
@@ -699,7 +699,7 @@ export default function Expenses() {
                       <TableCell className="text-xs text-slate-200">{entry.description}</TableCell>
                       <TableCell className="text-xs text-slate-300">{entry.category}</TableCell>
                       <TableCell className="text-xs text-slate-300">{entry.paymentMode}</TableCell>
-                      <TableCell className={cn('text-right text-xs font-extrabold font-mono', entry.amount >= 0 ? 'text-[#D4F53C]' : 'text-rose-400')}>
+                      <TableCell className={cn('text-right text-xs font-extrabold font-mono', entry.amount >= 0 ? 'text-[#0187DE]' : 'text-rose-400')}>
                         {entry.amount >= 0 ? '+' : '-'}{formatINR(Math.abs(entry.amount))}
                       </TableCell>
                       <TableCell className="text-right">

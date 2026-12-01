@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCreateQuotation, useQuotation, useUpdateQuotation } from '@/hooks/useQuotations';
 import { useBuyers, useCreateBuyer } from '@/hooks/useBuyers';
@@ -242,7 +242,7 @@ export function QuotationFormPage() {
       <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col">
         <AppHeader title="Edit Quotation" />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#D4F53C]" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#0187DE]" />
         </div>
       </div>
     );
@@ -268,7 +268,7 @@ export function QuotationFormPage() {
                 aria-label={`Step ${idx + 1}`}
                 className={cn(
                   'h-1 rounded-full transition-all',
-                  idx <= step ? 'bg-[#D4F53C]' : 'bg-white/15 hover:bg-white/25'
+                  idx <= step ? 'bg-[#0187DE]' : 'bg-white/15 hover:bg-white/25'
                 )}
               />
             ))}
@@ -295,7 +295,7 @@ export function QuotationFormPage() {
                       <DialogTrigger asChild>
                         <button
                           type="button"
-                          className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                          className="text-xs font-semibold text-[#0187DE] hover:underline flex items-center gap-1"
                         >
                           <UserPlus className="h-3.5 w-3.5" />
                           New Customer
@@ -375,7 +375,7 @@ export function QuotationFormPage() {
                     <DialogTrigger asChild>
                       <button
                         type="button"
-                        className="text-xs font-semibold text-[#D4F53C] hover:underline flex items-center gap-1"
+                        className="text-xs font-semibold text-[#0187DE] hover:underline flex items-center gap-1"
                       >
                         <PackagePlus className="h-3.5 w-3.5" />
                         New Product
@@ -432,7 +432,7 @@ export function QuotationFormPage() {
                     type="button"
                     onClick={addItem}
                     disabled={!selectedProduct || !quantity}
-                    className="h-11 px-5 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-[#0B0F14] font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
+                    className="h-11 px-5 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                     Add
@@ -459,7 +459,7 @@ export function QuotationFormPage() {
                             <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
                             <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
                             <TableCell className="text-xs text-right font-mono text-zinc-400">{item.tax_percent}%</TableCell>
-                            <TableCell className="text-xs text-right font-bold font-mono text-[#D4F53C]">₹{item.total_amount.toFixed(2)}</TableCell>
+                            <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
                             <TableCell>
                               <Button
                                 type="button"
@@ -501,7 +501,7 @@ export function QuotationFormPage() {
                     )}
                     <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-bold text-white">
                       <span>Quotation Total</span>
-                      <span className="font-mono text-[#D4F53C]">₹{totals.total.toFixed(2)}</span>
+                      <span className="font-mono text-[#0187DE]">₹{totals.total.toFixed(2)}</span>
                     </div>
                   </div>
                 )}
@@ -548,7 +548,7 @@ export function QuotationFormPage() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors"
+                  className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors"
                 >
                   Continue
                 </button>
@@ -556,7 +556,7 @@ export function QuotationFormPage() {
                 <button
                   type="submit"
                   disabled={createQuotation.isPending || updateQuotation.isPending}
-                  className="h-11 rounded-xl bg-[#D4F53C] hover:bg-[#c2e32b] text-black font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {(createQuotation.isPending || updateQuotation.isPending) && (
                     <Loader2 className="h-4 w-4 animate-spin" />
