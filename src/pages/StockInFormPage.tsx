@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useCreatePurchase, useUpdatePurchase, usePurchase, embedTransportTag, extractTransportCharges } from '@/hooks/usePurchases';
+import { useCreatePurchase, useUpdatePurchase, usePurchase, usePurchases, embedTransportTag, extractTransportCharges } from '@/hooks/usePurchases';
 import { useSuppliers, useCreateSupplier } from '@/hooks/useSuppliers';
 import { useProducts, useCreateProduct } from '@/hooks/useProducts';
 import { useNextPurchaseNumber } from '@/hooks/useInvoiceSequence';
@@ -81,6 +81,7 @@ export default function StockInFormPage() {
 
   const { data: suppliers } = useSuppliers();
   const { data: products } = useProducts();
+  const { data: allPurchases = [] } = usePurchases();
   const createPurchase = useCreatePurchase();
   const updatePurchase = useUpdatePurchase();
   const createSupplier = useCreateSupplier();
@@ -92,6 +93,7 @@ export default function StockInFormPage() {
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [unitPriceInput, setUnitPriceInput] = useState('');
   const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false);
   const [showNewProductDialog, setShowNewProductDialog] = useState(false);
 
@@ -191,12 +193,45 @@ export default function StockInFormPage() {
     }
   };
 
+  const selectedSupplierId = form.watch('supplier_id');
+
+  const getSuggestedPriceForSupplier = (productId: string, supplierId?: string) => {
+    const product = products?.find((p) => p.id === productId);
+    const basePrice = Number(product?.purchase_price || 0);
+    if (!supplierId || !allPurchases.length) {
+      return { price: basePrice, fromSupplier: false };
+    }
+    const sorted = [...allPurchases].sort((a, b) =>
+      (b.purchase_date || b.created_at || '').localeCompare(a.purchase_date || a.created_at || '')
+    );
+    for (const p of sorted) {
+      if (p.supplier_id !== supplierId) continue;
+      const match = (p.purchase_items || []).find((pi) => pi.product_id === productId);
+      if (match) {
+        return { price: Number(match.unit_price || basePrice), fromSupplier: true };
+      }
+    }
+    return { price: basePrice, fromSupplier: false };
+  };
+
+  useEffect(() => {
+    if (!selectedProduct) {
+      setUnitPriceInput('');
+      return;
+    }
+    const { price } = getSuggestedPriceForSupplier(selectedProduct, selectedSupplierId);
+    setUnitPriceInput(String(price));
+  }, [selectedProduct, selectedSupplierId, products, allPurchases]);
+
   const addItem = () => {
     const product = products?.find((p) => p.id === selectedProduct);
     const qty = Number(quantity);
     if (!product || !quantity || qty <= 0) return;
 
-    const unitPrice = product.purchase_price || 0;
+    const parsedRate = Number(unitPriceInput);
+    const unitPrice = !Number.isNaN(parsedRate) && unitPriceInput !== '' && parsedRate >= 0
+      ? parsedRate
+      : (product.purchase_price || 0);
     const taxPercent = product.tax_percent || 0;
     const discountPercent = product.discount_percent || 0;
 
@@ -222,6 +257,27 @@ export default function StockInFormPage() {
     ]);
     setSelectedProduct('');
     setQuantity('');
+    setUnitPriceInput('');
+  };
+
+  const updateItemRate = (index: number, newRate: number) => {
+    const safeRate = Number.isNaN(newRate) || newRate < 0 ? 0 : newRate;
+    setItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const subtotal = item.quantity * safeRate;
+        const discountAmount = subtotal * (item.discount_percent / 100);
+        const taxableAmount = subtotal - discountAmount;
+        const taxAmount = taxableAmount * (item.tax_percent / 100);
+        return {
+          ...item,
+          unit_price: safeRate,
+          discount_amount: discountAmount,
+          tax_amount: taxAmount,
+          total_amount: taxableAmount + taxAmount,
+        };
+      })
+    );
   };
 
   const removeItem = (index: number) => {
@@ -540,15 +596,18 @@ export default function StockInFormPage() {
                           <SelectValue placeholder="Choose a product to add..." />
                         </SelectTrigger>
                         <SelectContent>
-                          {products?.filter((p) => p.status === 'active').map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              {product.name} (₹{product.purchase_price})
-                            </SelectItem>
-                          ))}
+                          {products?.filter((p) => p.status === 'active').map((product) => {
+                            const suggested = getSuggestedPriceForSupplier(product.id, selectedSupplierId);
+                            return (
+                              <SelectItem key={product.id} value={product.id}>
+                                {product.name} ({suggested.fromSupplier ? `Supplier: ₹${suggested.price}` : `Base: ₹${product.purchase_price}`})
+                              </SelectItem>
+                            );
+                          })}
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="w-28">
+                    <div className="w-24">
                       <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Qty</label>
                       <Input
                         type="number"
@@ -557,6 +616,18 @@ export default function StockInFormPage() {
                         className="font-mono"
                         value={quantity}
                         onChange={(e) => setQuantity(e.target.value === '' ? '' : e.target.value)}
+                      />
+                    </div>
+                    <div className="w-28">
+                      <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Rate (₹)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0.00"
+                        className="font-mono"
+                        value={unitPriceInput}
+                        onChange={(e) => setUnitPriceInput(e.target.value)}
                       />
                     </div>
                     <button
@@ -588,7 +659,16 @@ export default function StockInFormPage() {
                             <TableRow key={index} className="border-white/5 hover:bg-white/5">
                               <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
-                              <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.unit_price}
+                                  onChange={(e) => updateItemRate(index, parseFloat(e.target.value))}
+                                  className="h-8 w-24 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-400">₹{item.tax_amount.toFixed(2)}</TableCell>
                               <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
                               <TableCell>

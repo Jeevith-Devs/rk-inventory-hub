@@ -1,4 +1,4 @@
-﻿import { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import {
@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePurchases, extractTransportCharges } from '@/hooks/usePurchases';
-import { useSales, extractLinkedPurchaseId } from '@/hooks/useSales';
+import { useSales, extractLinkedPurchaseId, calculateSaleCostBreakdown } from '@/hooks/useSales';
 import { useSuppliers } from '@/hooks/useSuppliers';
 import { useBuyers } from '@/hooks/useBuyers';
 import { format, startOfMonth, endOfMonth, isWithinInterval, parseISO } from 'date-fns';
@@ -88,37 +88,9 @@ export default function Reports() {
   }, [sales, startDate, endDate, search, buyers]);
 
   const getSalePurchaseCost = (sale: any) => {
-    const linkedPurchaseId = extractLinkedPurchaseId(sale.notes);
-    const linkedPurchase = linkedPurchaseId ? purchases?.find((p) => p.id === linkedPurchaseId) : null;
-
-    let totalCost = 0;
-    const hasLinkedPurchase = !!linkedPurchase;
-
-    const totalTransport = linkedPurchase ? extractTransportCharges(linkedPurchase.notes) : 0;
-    const totalPurchaseQty = linkedPurchase
-      ? linkedPurchase.purchase_items?.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) || 0
-      : 0;
-    const transportCostPerUnit = totalPurchaseQty > 0 ? totalTransport / totalPurchaseQty : 0;
-
-    (sale.sale_items || []).forEach((saleItem: any) => {
-      let unitCost = 0;
-      if (linkedPurchase) {
-        const match = linkedPurchase.purchase_items?.find(
-          (pi: any) => pi.product_id === saleItem.product_id
-        );
-        if (match && match.quantity > 0) {
-          unitCost = ((match.total_amount || 0) / match.quantity) + transportCostPerUnit;
-        } else {
-          unitCost = saleItem.products?.purchase_price || 0;
-        }
-      } else {
-        unitCost = saleItem.products?.purchase_price || 0;
-      }
-      totalCost += unitCost * (saleItem.quantity || 0);
-    });
-
+    const { totalCost, hasExplicitCost } = calculateSaleCostBreakdown(sale, purchases || []);
     return {
-      purchaseCost: hasLinkedPurchase ? totalCost : null,
+      purchaseCost: hasExplicitCost ? totalCost : null,
       estimatedCost: totalCost,
     };
   };

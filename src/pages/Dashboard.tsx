@@ -28,8 +28,8 @@ import { format, subDays, startOfMonth, eachDayOfInterval, subMonths } from 'dat
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useDashboardStats } from '@/hooks/useDashboard';
 import { useProducts } from '@/hooks/useProducts';
-import { useSales, extractLinkedPurchaseId } from '@/hooks/useSales';
-import { usePurchases, extractTransportCharges } from '@/hooks/usePurchases';
+import { useSales, getSaleProfit } from '@/hooks/useSales';
+import { usePurchases } from '@/hooks/usePurchases';
 import { cn } from '@/lib/utils';
 
 // Helper for formatting Indian Rupee currency
@@ -60,43 +60,7 @@ function getProductIcon(name: string = '', categoryName: string = '') {
   return <Package className="h-3.5 w-3.5" />;
 }
 
-// ─── Accurate Profit Calculation matching Reports.tsx ───────────────────────────
-function getSaleCOGS(sale: any, purchases: any[] = []): number {
-  const linkedPurchaseId = extractLinkedPurchaseId(sale.notes);
-  const linkedPurchase = linkedPurchaseId ? purchases.find((p) => p.id === linkedPurchaseId) : null;
-
-  let totalCost = 0;
-  const totalTransport = linkedPurchase ? extractTransportCharges(linkedPurchase.notes) : 0;
-  const totalPurchaseQty = linkedPurchase
-    ? linkedPurchase.purchase_items?.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) || 0
-    : 0;
-  const transportCostPerUnit = totalPurchaseQty > 0 ? totalTransport / totalPurchaseQty : 0;
-
-  (sale.sale_items || []).forEach((saleItem: any) => {
-    let unitCost = 0;
-    if (linkedPurchase) {
-      const match = linkedPurchase.purchase_items?.find(
-        (pi: any) => pi.product_id === saleItem.product_id
-      );
-      if (match && match.quantity > 0) {
-        unitCost = ((match.total_amount || 0) / match.quantity) + transportCostPerUnit;
-      } else {
-        unitCost = saleItem.products?.purchase_price || 0;
-      }
-    } else {
-      unitCost = saleItem.products?.purchase_price || 0;
-    }
-    totalCost += unitCost * (saleItem.quantity || 0);
-  });
-
-  return totalCost;
-}
-
-function getSaleProfit(sale: any, purchases: any[] = []): number {
-  const saleAmount = sale.grand_total || 0;
-  const cost = getSaleCOGS(sale, purchases);
-  return saleAmount - cost;
-}
+// ─── Profit calculation uses shared calculateSaleCostBreakdown in useSales.ts ──
 
 function getInitials(name: string = 'RK'): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

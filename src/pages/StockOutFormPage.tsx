@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,7 +32,17 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { useCreateSale, useUpdateSale, useSale, embedLinkedPurchaseTag, extractLinkedPurchaseId } from '@/hooks/useSales';
+import {
+  useCreateSale,
+  useUpdateSale,
+  useSale,
+  embedLinkedPurchaseTag,
+  extractLinkedPurchaseId,
+  embedItemCosts,
+  extractItemCosts,
+  getSupplierRatesForProduct,
+  getProductWeightedAvgCost,
+} from '@/hooks/useSales';
 import { useBuyers, useCreateBuyer } from '@/hooks/useBuyers';
 import { useProducts, useCreateProduct } from '@/hooks/useProducts';
 import { usePurchases } from '@/hooks/usePurchases';
@@ -104,6 +114,7 @@ export default function StockOutFormPage() {
   const [showNewBuyerDialog, setShowNewBuyerDialog] = useState(false);
   const [showNewProductDialog, setShowNewProductDialog] = useState(false);
   const [linkedPurchaseId, setLinkedPurchaseId] = useState<string>('');
+  const [itemCosts, setItemCosts] = useState<Record<string, number>>({});
 
   const form = useForm<SaleFormData>({
     resolver: zodResolver(saleSchema),
@@ -162,6 +173,8 @@ export default function StockOutFormPage() {
       }
       const linked = extractLinkedPurchaseId(existingSale.notes);
       if (linked) setLinkedPurchaseId(linked);
+      const parsedCosts = extractItemCosts(existingSale.notes);
+      if (Object.keys(parsedCosts).length > 0) setItemCosts(parsedCosts);
     }
   }, [isEditMode, existingSale, form]);
 
@@ -179,6 +192,25 @@ export default function StockOutFormPage() {
     const taxableAmount = subtotal - discountAmount;
     const taxAmount = taxableAmount * (taxPercent / 100);
     const totalAmount = taxableAmount + taxAmount;
+
+    if (itemCosts[product.id] === undefined) {
+      let defaultCost = getProductWeightedAvgCost(
+        product.id,
+        purchases || [],
+        product.purchase_price || 0
+      );
+      if (linkedPurchaseId) {
+        const lp = purchases?.find((p) => p.id === linkedPurchaseId);
+        const match = lp?.purchase_items?.find((pi) => pi.product_id === product.id);
+        if (match && match.quantity > 0) {
+          defaultCost = Number(((match.total_amount || 0) / match.quantity).toFixed(2));
+        }
+      }
+      setItemCosts((prev) => ({
+        ...prev,
+        [product.id]: Number(defaultCost.toFixed(2)),
+      }));
+    }
 
     setItems([
       ...items,
@@ -243,7 +275,8 @@ export default function StockOutFormPage() {
     }
 
     const halfTax = totals.tax / 2;
-    const notesWithTag = embedLinkedPurchaseTag(data.notes || '', linkedPurchaseId || null);
+    const notesWithLink = embedLinkedPurchaseTag(data.notes || '', linkedPurchaseId || null);
+    const notesWithTag = embedItemCosts(notesWithLink, itemCosts);
 
     let calculatedDueDate: string | null = null;
     if (data.payment_mode === 'Credit') {
@@ -595,17 +628,78 @@ export default function StockOutFormPage() {
                             <TableHead className="text-zinc-400 text-xs">Product</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Qty</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Price</TableHead>
+                            <TableHead className="text-zinc-400 text-xs">Cost / Supplier</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Tax</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Total</TableHead>
                             <TableHead className="w-[44px]"></TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {items.map((item, index) => (
+                          {items.map((item, index) => {
+                            const supplierRates = getSupplierRatesForProduct(item.product_id, purchases || []);
+                            const currentCost =
+                              itemCosts[item.product_id] ??
+                              getProductWeightedAvgCost(
+                                item.product_id,
+                                purchases || [],
+                                products?.find((p) => p.id === item.product_id)?.purchase_price || 0
+                              );
+                            return (
                             <TableRow key={index} className="border-white/5 hover:bg-white/5">
                               <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
+                              <TableCell className="min-w-[170px]">
+                                <div className="flex items-center gap-1.5">
+                                  {supplierRates.length > 0 && (
+                                    <Select
+                                      value={
+                                        supplierRates.some((r) => Math.abs(r.effectiveUnitCost - currentCost) < 0.01)
+                                          ? String(
+                                              supplierRates.find((r) => Math.abs(r.effectiveUnitCost - currentCost) < 0.01)!
+                                                .effectiveUnitCost
+                                            )
+                                          : 'custom'
+                                      }
+                                      onValueChange={(val) => {
+                                        if (val !== 'custom') {
+                                          setItemCosts((prev) => ({
+                                            ...prev,
+                                            [item.product_id]: Number(val),
+                                          }));
+                                        }
+                                      }}
+                                    >
+                                      <SelectTrigger className="h-8 text-[11px] bg-[#0B1437]/70 border-white/15">
+                                        <SelectValue placeholder="Pick rate" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {supplierRates.map((sr) => (
+                                          <SelectItem key={sr.supplierId} value={String(sr.effectiveUnitCost)}>
+                                            {sr.supplierName} — ₹{sr.effectiveUnitCost.toFixed(2)}
+                                          </SelectItem>
+                                        ))}
+                                        <SelectItem value="custom">Custom rate</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  )}
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={currentCost}
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value);
+                                      setItemCosts((prev) => ({
+                                        ...prev,
+                                        [item.product_id]: Number.isNaN(v) ? 0 : v,
+                                      }));
+                                    }}
+                                    className="h-8 w-20 text-right font-mono text-xs"
+                                    title="Purchase cost per unit for profit calculation"
+                                  />
+                                </div>
+                              </TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-400">₹{item.tax_amount.toFixed(2)}</TableCell>
                               <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
                               <TableCell>
@@ -620,7 +714,8 @@ export default function StockOutFormPage() {
                                 </Button>
                               </TableCell>
                             </TableRow>
-                          ))}
+                            );
+                          })}
                         </TableBody>
                       </Table>
                     </div>
