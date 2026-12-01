@@ -24,7 +24,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { format, subDays, startOfMonth, eachDayOfInterval, subMonths } from 'date-fns';
+import { format, subDays, subMonths } from 'date-fns';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useDashboardStats } from '@/hooks/useDashboard';
 import { useProducts } from '@/hooks/useProducts';
@@ -97,7 +97,7 @@ function PerformanceTooltipContent({ active, payload, label }: any) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
+            <span className="h-2 w-2 rounded-full bg-[#F43F5E] shadow-[0_0_6px_#F43F5E]" />
             Purchases
           </span>
           <span className="font-mono font-semibold text-white">
@@ -106,7 +106,7 @@ function PerformanceTooltipContent({ active, payload, label }: any) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-[#0187DE] shadow-[0_0_6px_#0187DE]" />
+            <span className="h-2 w-2 rounded-full bg-[#D4F53C] shadow-[0_0_6px_#D4F53C]" />
             Profit (Report)
           </span>
           <span className="font-mono font-semibold text-white">
@@ -360,7 +360,7 @@ export default function Dashboard() {
     const now = new Date();
 
     if (timeRange === '1M') {
-      const days = eachDayOfInterval({ start: startOfMonth(now), end: now });
+      const days = Array.from({ length: 30 }, (_, i) => subDays(now, 29 - i));
       return days.map((day) => {
         const dateKey = format(day, 'yyyy-MM-dd');
         let daySales = 0;
@@ -702,97 +702,97 @@ export default function Dashboard() {
 
         {/* ─── Business Performance Chart ──────────────────────────────── */}
         <div className="bg-[#141920] border border-white/10 rounded-[28px] p-6 shadow-2xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">
-              <div className="flex flex-wrap items-center gap-5">
-                <h3 className="text-base font-bold text-white tracking-tight">
-                  Business Performance
-                </h3>
-                <div className="flex items-center gap-4 text-xs text-slate-300">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#0187DE]" /> Sales
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#38BDF8]" /> Purchases
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#0187DE]" /> Profit
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center bg-[#0B0F14] p-1 rounded-full border border-white/10 self-start sm:self-auto">
-                {(['1D', '1W', '1M', '6M', '1Y'] as TimeRange[]).map((period) => (
-                  <button
-                    key={period}
-                    type="button"
-                    onClick={() => setTimeRange(period)}
-                    className={cn(
-                      'px-3 py-1 rounded-full text-xs font-semibold transition-all',
-                      timeRange === period
-                        ? 'bg-[#0187DE] text-white'
-                        : 'text-slate-400 hover:text-white'
-                    )}
-                  >
-                    {period}
-                  </button>
-                ))}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">
+            <div className="flex flex-wrap items-center gap-5">
+              <h3 className="text-base font-bold text-white tracking-tight">
+                Business Performance
+              </h3>
+              <div className="flex items-center gap-4 text-xs text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#0187DE]" /> Sales
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#F43F5E]" /> Purchases
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#D4F53C]" /> Profit
+                </span>
               </div>
             </div>
 
-            <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="dashSalesGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0187DE" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#0187DE" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="dashProfitGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0187DE" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#0187DE" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.06)" />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#64748B', fontSize: 11 }}
-                    dy={8}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#64748B', fontSize: 11 }}
-                    domain={[0, maxChartValue]}
-                    tickFormatter={(val) => (val >= 1000 ? `${Math.round(val / 1000)}k` : val)}
-                    width={42}
-                  />
-                  <Tooltip content={<PerformanceTooltipContent />} />
-                  <Area
-                    type="monotone"
-                    dataKey="purchases"
-                    stroke="#38BDF8"
-                    strokeWidth={2}
-                    fillOpacity={0}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="profit"
-                    stroke="#0187DE"
-                    strokeWidth={2}
-                    fill="url(#dashProfitGrad)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="sales"
-                    stroke="#0187DE"
-                    strokeWidth={2.5}
-                    fill="url(#dashSalesGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+            <div className="flex items-center bg-[#0B0F14] p-1 rounded-full border border-white/10 self-start sm:self-auto">
+              {(['1D', '1W', '1M', '6M', '1Y'] as TimeRange[]).map((period) => (
+                <button
+                  key={period}
+                  type="button"
+                  onClick={() => setTimeRange(period)}
+                  className={cn(
+                    'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+                    timeRange === period
+                      ? 'bg-[#0187DE] text-white'
+                      : 'text-slate-400 hover:text-white'
+                  )}
+                >
+                  {period}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className="h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="dashSalesGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0187DE" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#0187DE" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="dashProfitGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#D4F53C" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#D4F53C" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.06)" />
+                <XAxis
+                  dataKey="date"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  dy={8}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  domain={[0, maxChartValue]}
+                  tickFormatter={(val) => (val >= 1000 ? `${Math.round(val / 1000)}k` : val)}
+                  width={42}
+                />
+                <Tooltip content={<PerformanceTooltipContent />} />
+                <Area
+                  type="monotone"
+                  dataKey="purchases"
+                  stroke="#F43F5E"
+                  strokeWidth={2}
+                  fillOpacity={0}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="profit"
+                  stroke="#D4F53C"
+                  strokeWidth={2}
+                  fill="url(#dashProfitGrad)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="sales"
+                  stroke="#0187DE"
+                  strokeWidth={2.5}
+                  fill="url(#dashSalesGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* ─── Active Filters Bar ──────────────────────────────────────── */}
@@ -901,8 +901,8 @@ export default function Dashboard() {
               {sheetTab === 'unpaid'
                 ? 'Unpaid Invoices'
                 : sheetTab === 'all'
-                ? 'All Invoices'
-                : 'Low Stock Products'}
+                  ? 'All Invoices'
+                  : 'Low Stock Products'}
             </h2>
 
             <button
@@ -969,10 +969,10 @@ export default function Dashboard() {
                             isSelected
                               ? 'bg-white text-[#0B0F14]'
                               : statusLabel === 'Paid'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : statusLabel === 'Overdue'
-                              ? 'bg-rose-100 text-rose-700'
-                              : 'bg-slate-100 text-slate-600'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : statusLabel === 'Overdue'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-slate-100 text-slate-600'
                           )}
                         >
                           {statusLabel}
