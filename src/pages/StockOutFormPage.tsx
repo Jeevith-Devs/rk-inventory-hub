@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import {
+  useSales,
   useCreateSale,
   useUpdateSale,
   useSale,
@@ -100,6 +101,7 @@ export default function StockOutFormPage() {
   const { data: buyers } = useBuyers();
   const { data: products } = useProducts();
   const { data: purchases } = usePurchases();
+  const { data: allSales = [] } = useSales();
   const createSale = useCreateSale();
   const updateSale = useUpdateSale();
   const createBuyer = useCreateBuyer();
@@ -111,6 +113,7 @@ export default function StockOutFormPage() {
   const [items, setItems] = useState<SaleItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [unitPriceInput, setUnitPriceInput] = useState('');
   const [showNewBuyerDialog, setShowNewBuyerDialog] = useState(false);
   const [showNewProductDialog, setShowNewProductDialog] = useState(false);
   const [linkedPurchaseId, setLinkedPurchaseId] = useState<string>('');
@@ -178,12 +181,45 @@ export default function StockOutFormPage() {
     }
   }, [isEditMode, existingSale, form]);
 
+  const selectedBuyerId = form.watch('buyer_id');
+
+  const getSuggestedSellingPriceForBuyer = (productId: string, buyerId?: string) => {
+    const product = products?.find((p) => p.id === productId);
+    const basePrice = Number(product?.selling_price || 0);
+    if (!buyerId || !allSales.length) {
+      return { price: basePrice, fromCustomer: false };
+    }
+    const sorted = [...allSales].sort((a, b) =>
+      (b.sale_date || b.created_at || '').localeCompare(a.sale_date || a.created_at || '')
+    );
+    for (const s of sorted) {
+      if (s.buyer_id !== buyerId) continue;
+      const match = (s.sale_items || []).find((si) => si.product_id === productId);
+      if (match) {
+        return { price: Number(match.unit_price || basePrice), fromCustomer: true };
+      }
+    }
+    return { price: basePrice, fromCustomer: false };
+  };
+
+  useEffect(() => {
+    if (!selectedProduct) {
+      setUnitPriceInput('');
+      return;
+    }
+    const { price } = getSuggestedSellingPriceForBuyer(selectedProduct, selectedBuyerId);
+    setUnitPriceInput(String(price));
+  }, [selectedProduct, selectedBuyerId, products, allSales]);
+
   const addItem = () => {
     const product = products?.find((p) => p.id === selectedProduct);
     const qty = Number(quantity);
     if (!product || !quantity || qty <= 0) return;
 
-    const unitPrice = product.selling_price || 0;
+    const parsedPrice = Number(unitPriceInput);
+    const unitPrice = !Number.isNaN(parsedPrice) && unitPriceInput !== '' && parsedPrice >= 0
+      ? parsedPrice
+      : (product.selling_price || 0);
     const taxPercent = product.tax_percent || 0;
     const discountPercent = product.discount_percent || 0;
 
@@ -228,6 +264,27 @@ export default function StockOutFormPage() {
     ]);
     setSelectedProduct('');
     setQuantity('');
+    setUnitPriceInput('');
+  };
+
+  const updateItemSellingPrice = (index: number, newPrice: number) => {
+    const safePrice = Number.isNaN(newPrice) || newPrice < 0 ? 0 : newPrice;
+    setItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const subtotal = item.quantity * safePrice;
+        const discountAmount = subtotal * (item.discount_percent / 100);
+        const taxableAmount = subtotal - discountAmount;
+        const taxAmount = taxableAmount * (item.tax_percent / 100);
+        return {
+          ...item,
+          unit_price: safePrice,
+          discount_amount: discountAmount,
+          tax_amount: taxAmount,
+          total_amount: taxableAmount + taxAmount,
+        };
+      })
+    );
   };
 
   const removeItem = (index: number) => {
@@ -590,15 +647,18 @@ export default function StockOutFormPage() {
                           <SelectValue placeholder="Search SKU to add..." />
                         </SelectTrigger>
                         <SelectContent>
-                          {products?.filter((p) => p.status === 'active').map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              {product.name} - ₹{product.selling_price}
-                            </SelectItem>
-                          ))}
+                          {products?.filter((p) => p.status === 'active').map((product) => {
+                            const suggested = getSuggestedSellingPriceForBuyer(product.id, selectedBuyerId);
+                            return (
+                              <SelectItem key={product.id} value={product.id}>
+                                {product.name} ({suggested.fromCustomer ? `Customer: ₹${suggested.price}` : `Base: ₹${product.selling_price}`})
+                              </SelectItem>
+                            );
+                          })}
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="w-28">
+                    <div className="w-24">
                       <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Qty</label>
                       <Input
                         type="number"
@@ -609,11 +669,23 @@ export default function StockOutFormPage() {
                         onChange={(e) => setQuantity(e.target.value === '' ? '' : e.target.value)}
                       />
                     </div>
+                    <div className="w-28">
+                      <label className="text-xs font-medium text-zinc-300 mb-1.5 block">Price (₹)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0.00"
+                        className="font-mono"
+                        value={unitPriceInput}
+                        onChange={(e) => setUnitPriceInput(e.target.value)}
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={addItem}
                       disabled={!selectedProduct || !quantity}
-                      className="h-11 px-5 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
+                      className="h-11 px-5 rounded-xl bg-[#0187DE] hover:bg-[#0277C5] text-white font-bold text-xs flex items-center gap-1.5 disabled:bg-white/10 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors"
                     >
                       <Plus className="h-4 w-4" />
                       Add
@@ -648,7 +720,16 @@ export default function StockOutFormPage() {
                             <TableRow key={index} className="border-white/5 hover:bg-white/5">
                               <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
-                              <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.unit_price}
+                                  onChange={(e) => updateItemSellingPrice(index, parseFloat(e.target.value))}
+                                  className="h-8 w-24 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
                               <TableCell className="min-w-[170px]">
                                 <div className="flex items-center gap-1.5">
                                   {supplierRates.length > 0 && (
