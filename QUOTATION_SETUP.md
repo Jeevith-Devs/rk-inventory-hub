@@ -74,4 +74,3 @@ Once the migration is complete, you'll be able to:
 - Links with existing Buyers/Customers
 - Links with Products
 - Auto-number generation (QT\001\26-27 format)
-checksss.
