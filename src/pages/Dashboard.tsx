@@ -509,23 +509,19 @@ export default function Dashboard() {
       <div className="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
 
         {/* ─── Title & Top Actions Row ─────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-3">
-          <div className="hidden sm:block" />
-
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
-            Dashboard
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white uppercase">
+            DASHBOARD
           </h1>
 
-          <div className="flex items-center justify-center sm:justify-end">
-            <button
-              type="button"
-              onClick={() => navigate('/sales/new')}
-              className="h-9 px-4 rounded-full bg-[#161B22] hover:bg-[#1E2530] border border-white/15 hover:border-white/30 text-white text-xs font-semibold flex items-center gap-2 transition-all"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#0187DE]" />
-              <span>Create an invoice</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/sales/new')}
+            className="h-9 px-4 rounded-full bg-[#161B22] hover:bg-[#1E2530] border border-white/15 hover:border-white/30 text-white text-xs font-semibold flex items-center gap-2 transition-all shrink-0"
+          >
+            <FileText className="h-3.5 w-3.5 text-[#0187DE]" />
+            <span>Create an invoice</span>
+          </button>
         </div>
 
         {/* ─── Top Bento Cards Row ─────────────────────────────────────── */}

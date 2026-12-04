@@ -20,6 +20,10 @@ export interface HamburgerMenuOverlayProps {
   open?: boolean;
   /** Controlled open state change callback */
   onOpenChange?: (open: boolean) => void;
+  /** Hide the floating trigger button when menu is closed (useful when using an external trigger) */
+  hideClosedButton?: boolean;
+  /** Completely hide the built-in button (when both open & close buttons are rendered externally) */
+  hideButton?: boolean;
   /** Button position from top */
   buttonTop?: string;
   /** Button position from left */
@@ -75,6 +79,8 @@ export const HamburgerMenuOverlay: React.FC<HamburgerMenuOverlayProps> = ({
   children,
   open,
   onOpenChange,
+  hideClosedButton = false,
+  hideButton = false,
   buttonTop = "60px",
   buttonLeft = "60px",
   buttonRight,
@@ -334,6 +340,7 @@ export const HamburgerMenuOverlay: React.FC<HamburgerMenuOverlayProps> = ({
       </div>
 
       {/* Hamburger Button */}
+      {!hideButton && (!hideClosedButton || isOpen) && (
       <button
         type="button"
         className={cn(
@@ -371,6 +378,7 @@ export const HamburgerMenuOverlay: React.FC<HamburgerMenuOverlayProps> = ({
           </div>
         )}
       </button>
+      )}
     </div>
   );
 };

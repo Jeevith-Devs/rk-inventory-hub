@@ -642,8 +642,64 @@ export default function StockInFormPage() {
                   </div>
 
                   {items.length > 0 ? (
-                    <div className="rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
-                      <Table>
+                    <>
+                      {/* Mobile Stacked Cards (md:hidden) */}
+                      <div className="md:hidden space-y-3">
+                        {items.map((item, index) => (
+                          <div
+                            key={index}
+                            className="rounded-2xl border border-white/15 bg-[#0B1437]/45 p-4 space-y-3"
+                          >
+                            <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
+                              <p className="text-xs font-bold text-white leading-snug">
+                                {item.product_name}
+                              </p>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeItem(index)}
+                                className="text-rose-400 h-7 w-7 shrink-0 hover:bg-rose-500/10"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <span className="text-[11px] text-zinc-400 block mb-1">Qty</span>
+                                <p className="font-mono font-semibold text-white h-9 flex items-center px-3 rounded-xl bg-white/5 border border-white/10">
+                                  {item.quantity}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="text-[11px] text-zinc-400 block mb-1">Rate (₹)</span>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.unit_price}
+                                  onChange={(e) => updateItemRate(index, parseFloat(e.target.value))}
+                                  className="h-9 text-right font-mono text-xs"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                              <span className="text-zinc-400">
+                                Tax: <span className="font-mono text-zinc-200">₹{item.tax_amount.toFixed(2)}</span>
+                              </span>
+                              <span className="font-bold font-mono text-[#0187DE]">
+                                Total: ₹{item.total_amount.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Desktop Table (hidden md:block) */}
+                      <div className="hidden md:block rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
+                        <Table>
                         <TableHeader>
                           <TableRow className="border-white/10 hover:bg-transparent">
                             <TableHead className="text-zinc-400 text-xs">Product</TableHead>
@@ -687,6 +743,7 @@ export default function StockInFormPage() {
                         </TableBody>
                       </Table>
                     </div>
+                    </>
                   ) : (
                     <div className="py-8 text-center rounded-xl border border-dashed border-white/15 text-xs text-zinc-500">
                       No items added yet. Select a product above to get started.

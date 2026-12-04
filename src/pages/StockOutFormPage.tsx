@@ -693,8 +693,127 @@ export default function StockOutFormPage() {
                   </div>
 
                   {items.length > 0 ? (
-                    <div className="rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
-                      <Table>
+                    <>
+                      {/* Mobile Stacked Cards (md:hidden) */}
+                      <div className="md:hidden space-y-3">
+                        {items.map((item, index) => {
+                          const supplierRates = getSupplierRatesForProduct(item.product_id, purchases || []);
+                          const currentCost =
+                            itemCosts[item.product_id] ??
+                            getProductWeightedAvgCost(
+                              item.product_id,
+                              purchases || [],
+                              products?.find((p) => p.id === item.product_id)?.purchase_price || 0
+                            );
+                          return (
+                            <div
+                              key={index}
+                              className="rounded-2xl border border-white/15 bg-[#0B1437]/45 p-4 space-y-3"
+                            >
+                              <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
+                                <p className="text-xs font-bold text-white leading-snug">
+                                  {item.product_name}
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeItem(index)}
+                                  className="text-rose-400 h-7 w-7 shrink-0 hover:bg-rose-500/10"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-3 text-xs">
+                                <div>
+                                  <span className="text-[11px] text-zinc-400 block mb-1">Qty</span>
+                                  <p className="font-mono font-semibold text-white h-9 flex items-center px-3 rounded-xl bg-white/5 border border-white/10">
+                                    {item.quantity}
+                                  </p>
+                                </div>
+                                <div>
+                                  <span className="text-[11px] text-zinc-400 block mb-1">Selling Price (₹)</span>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={item.unit_price}
+                                    onChange={(e) => updateItemSellingPrice(index, parseFloat(e.target.value))}
+                                    className="h-9 text-right font-mono text-xs"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <span className="text-[11px] text-zinc-400 block">Cost / Supplier (₹)</span>
+                                <div className="flex flex-col gap-2">
+                                  {supplierRates.length > 0 && (
+                                    <Select
+                                      value={
+                                        supplierRates.some((r) => Math.abs(r.effectiveUnitCost - currentCost) < 0.01)
+                                          ? String(
+                                              supplierRates.find((r) => Math.abs(r.effectiveUnitCost - currentCost) < 0.01)!
+                                                .effectiveUnitCost
+                                            )
+                                          : 'custom'
+                                      }
+                                      onValueChange={(val) => {
+                                        if (val !== 'custom') {
+                                          setItemCosts((prev) => ({
+                                            ...prev,
+                                            [item.product_id]: Number(val),
+                                          }));
+                                        }
+                                      }}
+                                    >
+                                      <SelectTrigger className="h-9 text-xs bg-[#0B1437]/70 border-white/15">
+                                        <SelectValue placeholder="Pick supplier rate" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {supplierRates.map((sr) => (
+                                          <SelectItem key={sr.supplierId} value={String(sr.effectiveUnitCost)}>
+                                            {sr.supplierName} — ₹{sr.effectiveUnitCost.toFixed(2)}
+                                          </SelectItem>
+                                        ))}
+                                        <SelectItem value="custom">Custom rate</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  )}
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={currentCost}
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value);
+                                      setItemCosts((prev) => ({
+                                        ...prev,
+                                        [item.product_id]: Number.isNaN(v) ? 0 : v,
+                                      }));
+                                    }}
+                                    className="h-9 text-right font-mono text-xs"
+                                    placeholder="Unit cost"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                                <span className="text-zinc-400">
+                                  Tax: <span className="font-mono text-zinc-200">₹{item.tax_amount.toFixed(2)}</span>
+                                </span>
+                                <span className="font-bold font-mono text-[#0187DE]">
+                                  Total: ₹{item.total_amount.toFixed(2)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop Table (hidden md:block) */}
+                      <div className="hidden md:block rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
+                        <Table>
                         <TableHeader>
                           <TableRow className="border-white/10 hover:bg-transparent">
                             <TableHead className="text-zinc-400 text-xs">Product</TableHead>
@@ -800,6 +919,7 @@ export default function StockOutFormPage() {
                         </TableBody>
                       </Table>
                     </div>
+                    </>
                   ) : (
                     <div className="py-8 text-center rounded-xl border border-dashed border-white/15 text-xs text-zinc-500">
                       No items added to invoice. Start by selecting an SKU above.

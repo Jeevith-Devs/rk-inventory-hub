@@ -137,23 +137,18 @@
     font-feature-settings: "calt" 1, "zero" 1;
   }
 
-  /* Custom scrollbar for sleek list */
+  /* Hide scrollbars globally while preserving scroll behavior */
+  html,
+  body,
+  * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.2);
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.4);
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   /* Print styles for invoices */
