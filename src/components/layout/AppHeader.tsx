@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { TubelightNavbar } from '@/components/ui/tubelight-navbar';
@@ -31,6 +31,17 @@ export function AppHeader({ title }: AppHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
 
   const isCurrent = (url: string) => {
     if (url === '/dashboard') return location.pathname === '/dashboard';
@@ -111,8 +122,8 @@ export function AppHeader({ title }: AppHeaderProps) {
           buttonRight="56px"
           overlayBackground="#0B0F14"
           textColor="#ffffff"
-          animationDuration={0.45}
-          enableBlur={true}
+          animationDuration={0.35}
+          enableBlur={false}
           zIndex={60}
         >
           <MobileArcNav

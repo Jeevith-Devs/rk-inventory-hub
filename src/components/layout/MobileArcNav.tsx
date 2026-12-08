@@ -30,6 +30,13 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
   const [scrollIndex, setScrollIndex] = useState<number>(initialIndex);
   const [containerHeight, setContainerHeight] = useState<number>(420);
   const lastInitialRef = useRef<number>(-1);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -61,8 +68,12 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const idx = el.scrollTop / ITEM_HEIGHT;
-    setScrollIndex(idx);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      const idx = el.scrollTop / ITEM_HEIGHT;
+      setScrollIndex(idx);
+      rafRef.current = null;
+    });
   }, []);
 
   const scrollToIndex = (idx: number) => {
@@ -125,7 +136,7 @@ export function MobileArcNav({ items, currentPath, onNavigate }: MobileArcNavPro
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory no-scrollbar relative z-10 pr-9"
+          className="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-proximity no-scrollbar relative z-10 pr-9"
           style={{
             paddingTop: `${verticalPad}px`,
             paddingBottom: `${verticalPad}px`,
