@@ -32,6 +32,8 @@ interface QuotationItem {
   quantity: number;
   unit_price: number;
   tax_percent: number;
+  sgst_percent?: number;
+  cgst_percent?: number;
   discount_percent: number;
   tax_amount: number;
   discount_amount: number;
@@ -141,6 +143,34 @@ export function QuotationFormPage() {
 
   const removeItem = (index: number) => {
     setItems(items.filter((_, i) => i !== index));
+  };
+
+  const updateItemTaxSplit = (index: number, part: 'sgst' | 'cgst', newVal: number) => {
+    const safeVal = Number.isNaN(newVal) || newVal < 0 ? 0 : newVal;
+    setItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const currentSgst = item.sgst_percent ?? item.tax_percent / 2;
+        const currentCgst = item.cgst_percent ?? item.tax_percent / 2;
+        const nextSgst = part === 'sgst' ? safeVal : currentSgst;
+        const nextCgst = part === 'cgst' ? safeVal : currentCgst;
+        const nextTaxPercent = nextSgst + nextCgst;
+
+        const subtotal = item.quantity * item.unit_price;
+        const discountAmount = subtotal * (item.discount_percent / 100);
+        const taxableAmount = subtotal - discountAmount;
+        const taxAmount = taxableAmount * (nextTaxPercent / 100);
+        return {
+          ...item,
+          sgst_percent: nextSgst,
+          cgst_percent: nextCgst,
+          tax_percent: nextTaxPercent,
+          discount_amount: discountAmount,
+          tax_amount: taxAmount,
+          total_amount: taxableAmount + taxAmount,
+        };
+      })
+    );
   };
 
   const totals = items.reduce(
@@ -440,42 +470,137 @@ export function QuotationFormPage() {
                 </div>
 
                 {items.length > 0 ? (
-                  <div className="rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="border-white/10 hover:bg-transparent">
-                          <TableHead className="text-zinc-400 text-xs">Description</TableHead>
-                          <TableHead className="text-zinc-400 text-xs text-right">Qty</TableHead>
-                          <TableHead className="text-zinc-400 text-xs text-right">Rate</TableHead>
-                          <TableHead className="text-zinc-400 text-xs text-right">Tax %</TableHead>
-                          <TableHead className="text-zinc-400 text-xs text-right">Total</TableHead>
-                          <TableHead className="w-[44px]"></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {items.map((item, index) => (
-                          <TableRow key={index} className="border-white/5 hover:bg-white/5">
-                            <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
-                            <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
-                            <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
-                            <TableCell className="text-xs text-right font-mono text-zinc-400">{item.tax_percent}%</TableCell>
-                            <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
-                            <TableCell>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeItem(index)}
-                                className="text-rose-400 h-7 w-7 hover:bg-rose-500/10"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </TableCell>
+                  <>
+                    {/* Mobile Stacked Cards */}
+                    <div className="md:hidden space-y-3">
+                      {items.map((item, index) => (
+                        <div
+                          key={index}
+                          className="rounded-2xl border border-white/15 bg-[#0B1437]/45 p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
+                            <p className="text-xs font-bold text-white leading-snug">{item.product_name}</p>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeItem(index)}
+                              className="text-rose-400 h-7 w-7 shrink-0 hover:bg-rose-500/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                              <span className="text-[11px] text-zinc-400 block mb-1">Qty</span>
+                              <p className="font-mono font-semibold text-white h-9 flex items-center px-3 rounded-xl bg-white/5 border border-white/10">
+                                {item.quantity}
+                              </p>
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-zinc-400 block mb-1">Rate</span>
+                              <p className="font-mono font-semibold text-white h-9 flex items-center justify-end px-3 rounded-xl bg-white/5 border border-white/10">
+                                ₹{item.unit_price.toFixed(2)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                              <span className="text-[11px] text-zinc-400 block mb-1">SGST %</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                value={item.sgst_percent ?? item.tax_percent / 2}
+                                onChange={(e) => updateItemTaxSplit(index, 'sgst', parseFloat(e.target.value))}
+                                className="h-9 text-right font-mono text-xs"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[11px] text-zinc-400 block mb-1">CGST %</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                value={item.cgst_percent ?? item.tax_percent / 2}
+                                onChange={(e) => updateItemTaxSplit(index, 'cgst', parseFloat(e.target.value))}
+                                className="h-9 text-right font-mono text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                            <span className="text-zinc-400">
+                              Tax: <span className="font-mono text-zinc-200">₹{item.tax_amount.toFixed(2)}</span>
+                            </span>
+                            <span className="font-bold font-mono text-[#0187DE]">
+                              Total: ₹{item.total_amount.toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <div className="hidden md:block rounded-xl border border-white/15 bg-[#0B1437]/45 overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="border-white/10 hover:bg-transparent">
+                            <TableHead className="text-zinc-400 text-xs">Description</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Qty</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Rate</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">SGST %</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">CGST %</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">Total</TableHead>
+                            <TableHead className="w-[44px]"></TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                        </TableHeader>
+                        <TableBody>
+                          {items.map((item, index) => (
+                            <TableRow key={index} className="border-white/5 hover:bg-white/5">
+                              <TableCell className="text-xs font-medium text-white">{item.product_name}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">{item.quantity}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">₹{item.unit_price.toFixed(2)}</TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.sgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'sgst', parseFloat(e.target.value))}
+                                  className="h-8 w-16 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.cgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'cgst', parseFloat(e.target.value))}
+                                  className="h-8 w-16 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
+                              <TableCell className="text-xs text-right font-bold font-mono text-[#0187DE]">₹{item.total_amount.toFixed(2)}</TableCell>
+                              <TableCell>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeItem(index)}
+                                  className="text-rose-400 h-7 w-7 hover:bg-rose-500/10"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </>
                 ) : (
                   <div className="py-8 text-center rounded-xl border border-dashed border-white/15 text-xs text-zinc-500">
                     No items added. Choose a product above to build your quotation.

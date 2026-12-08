@@ -40,24 +40,28 @@ export function QuotationTemplate({ quotationId }: QuotationTemplateProps) {
     const items = quotation.quotation_items || [];
 
     return (
-        <div className="bg-white min-h-screen">
+        <div className="bg-white min-h-screen print:min-h-0">
             <style>{`
         @media print {
           @page {
             size: A4;
-            margin: 8mm 10mm;
+            margin: 0;
           }
           body {
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
+            background: white !important;
           }
           .no-print {
             display: none !important;
           }
+          .min-h-screen {
+            min-height: 0 !important;
+          }
         }
       `}</style>
 
-            <div className="max-w-[210mm] mx-auto bg-white p-6 print:p-3">
+            <div className="w-[210mm] min-h-[297mm] mx-auto bg-white p-[8mm] flex flex-col justify-between box-border">
                 {/* Header - Logo on Left, Quotation Details on Right */}
                 <div className="grid grid-cols-2 gap-3 mb-3">
                     {/* Left: Logo Section */}
@@ -212,7 +216,7 @@ export function QuotationTemplate({ quotationId }: QuotationTemplateProps) {
                 </table>
 
                 {/* Terms & Conditions Footer */}
-                <div className="relative">
+                <div className="relative mt-auto pt-4">
                     <div className="bg-green-600 text-white px-2 py-1 text-xs font-bold mb-1">
                         TERMS & CONDITIONS
                     </div>

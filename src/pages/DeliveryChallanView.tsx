@@ -18,7 +18,7 @@ export function DeliveryChallanView() {
   );
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] print:bg-white">
+    <div className="min-h-screen print:min-h-0 bg-[#0B0F14] print:bg-white">
       {/* Printable Delivery Challan */}
       <div className="print:p-0 p-2 sm:p-4 md:p-6 lg:p-8 pb-56 print:pb-0 overflow-x-auto">
         <DeliveryChallanTemplate dcId={id} />

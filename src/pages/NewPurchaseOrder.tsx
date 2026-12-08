@@ -365,7 +365,7 @@ export default function PurchaseOrderFormPage() {
                                             )} />
                                         </div>
 
-                                        <div className="grid grid-cols-3 md:col-span-6 gap-4">
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 md:col-span-6 gap-3">
                                             <FormField control={form.control} name={`items.${index}.order_quantity`} render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Qty</FormLabel>
@@ -376,16 +376,45 @@ export default function PurchaseOrderFormPage() {
                                             <FormField control={form.control} name={`items.${index}.unit_rate`} render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Rate</FormLabel>
-                                                    <FormControl><Input type="number" className="bg-background" {...field} /></FormControl>
-                                                </FormItem>
-                                            )} />
-
-                                            <FormField control={form.control} name={`items.${index}.tax_percent`} render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Tax %</FormLabel>
                                                     <FormControl><Input type="number" step="0.01" className="bg-background" {...field} /></FormControl>
                                                 </FormItem>
                                             )} />
+
+                                            <FormItem>
+                                                <FormLabel>SGST %</FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.5"
+                                                        className="bg-background"
+                                                        value={(Number(form.watch(`items.${index}.tax_percent`)) || 0) / 2}
+                                                        onChange={(e) => {
+                                                            const sgst = Math.max(0, parseFloat(e.target.value) || 0);
+                                                            const cgst = (Number(form.getValues(`items.${index}.tax_percent`)) || 0) / 2;
+                                                            form.setValue(`items.${index}.tax_percent`, sgst + cgst, { shouldDirty: true });
+                                                        }}
+                                                    />
+                                                </FormControl>
+                                            </FormItem>
+
+                                            <FormItem>
+                                                <FormLabel>CGST %</FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.5"
+                                                        className="bg-background"
+                                                        value={(Number(form.watch(`items.${index}.tax_percent`)) || 0) / 2}
+                                                        onChange={(e) => {
+                                                            const cgst = Math.max(0, parseFloat(e.target.value) || 0);
+                                                            const sgst = (Number(form.getValues(`items.${index}.tax_percent`)) || 0) / 2;
+                                                            form.setValue(`items.${index}.tax_percent`, sgst + cgst, { shouldDirty: true });
+                                                        }}
+                                                    />
+                                                </FormControl>
+                                            </FormItem>
                                         </div>
 
                                         <div className="flex justify-end md:col-span-1">

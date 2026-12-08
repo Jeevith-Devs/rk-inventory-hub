@@ -17,10 +17,10 @@ export default function PurchaseOrderView() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] print:bg-white">
+    <div className="min-h-screen print:min-h-0 bg-[#0B0F14] print:bg-white">
       {/* PO Template */}
       <div className="print:p-0 p-2 sm:p-4 md:p-6 lg:p-8 pb-56 print:pb-0 overflow-x-auto">
-        <div className="max-w-[210mm] mx-auto shadow-lg bg-white rounded-sm overflow-hidden">
+        <div className="w-fit max-w-[210mm] print:max-w-none mx-auto shadow-lg print:shadow-none bg-white rounded-sm print:rounded-none overflow-hidden">
           <POTemplate poId={id} />
         </div>
       </div>

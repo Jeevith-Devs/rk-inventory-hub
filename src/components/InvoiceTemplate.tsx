@@ -78,9 +78,9 @@ function InvoiceCopy({ saleId, copyType, sale, buyer, company, basicAmount, tota
   };
 
   return (
-    <div className={`invoice-print-root w-full bg-white text-black mx-auto print:scale-100 print:bg-white print:text-black ${isLast ? '' : 'page-break-after'}`} style={{ width: '210mm', minHeight: '286mm', padding: '8mm', boxSizing: 'border-box', fontFamily: "'Segoe UI', sans-serif" }}>
+    <div className={`invoice-print-root w-full bg-white text-black mx-auto print:scale-100 print:bg-white print:text-black ${isLast ? '' : 'page-break-after'}`} style={{ width: '210mm', minHeight: '297mm', padding: '8mm', boxSizing: 'border-box', fontFamily: "'Segoe UI', sans-serif" }}>
       {/* Header Section */}
-      <div className="border-4 border-black mb-0 flex flex-col min-h-[268mm] h-full">
+      <div className="border-4 border-black mb-0 flex flex-col min-h-[280mm] h-full">
         {/* Top Company Info */}
         <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start print:items-start p-2 border-b-2 border-black gap-2 sm:gap-4 print:gap-2">
           <div className="flex-1 w-full sm:w-auto print:w-auto">

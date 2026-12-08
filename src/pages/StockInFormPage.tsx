@@ -61,6 +61,8 @@ interface PurchaseItem {
   quantity: number;
   unit_price: number;
   tax_percent: number;
+  sgst_percent?: number;
+  cgst_percent?: number;
   discount_percent: number;
   tax_amount: number;
   discount_amount: number;
@@ -272,6 +274,34 @@ export default function StockInFormPage() {
         return {
           ...item,
           unit_price: safeRate,
+          discount_amount: discountAmount,
+          tax_amount: taxAmount,
+          total_amount: taxableAmount + taxAmount,
+        };
+      })
+    );
+  };
+
+  const updateItemTaxSplit = (index: number, part: 'sgst' | 'cgst', newVal: number) => {
+    const safeVal = Number.isNaN(newVal) || newVal < 0 ? 0 : newVal;
+    setItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const currentSgst = item.sgst_percent ?? item.tax_percent / 2;
+        const currentCgst = item.cgst_percent ?? item.tax_percent / 2;
+        const nextSgst = part === 'sgst' ? safeVal : currentSgst;
+        const nextCgst = part === 'cgst' ? safeVal : currentCgst;
+        const nextTaxPercent = nextSgst + nextCgst;
+
+        const subtotal = item.quantity * item.unit_price;
+        const discountAmount = subtotal * (item.discount_percent / 100);
+        const taxableAmount = subtotal - discountAmount;
+        const taxAmount = taxableAmount * (nextTaxPercent / 100);
+        return {
+          ...item,
+          sgst_percent: nextSgst,
+          cgst_percent: nextCgst,
+          tax_percent: nextTaxPercent,
           discount_amount: discountAmount,
           tax_amount: taxAmount,
           total_amount: taxableAmount + taxAmount,
@@ -685,6 +715,31 @@ export default function StockInFormPage() {
                               </div>
                             </div>
 
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <span className="text-[11px] text-zinc-400 block mb-1">SGST %</span>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.sgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'sgst', parseFloat(e.target.value))}
+                                  className="h-9 text-right font-mono text-xs"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[11px] text-zinc-400 block mb-1">CGST %</span>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.cgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'cgst', parseFloat(e.target.value))}
+                                  className="h-9 text-right font-mono text-xs"
+                                />
+                              </div>
+                            </div>
+
                             <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
                               <span className="text-zinc-400">
                                 Tax: <span className="font-mono text-zinc-200">₹{item.tax_amount.toFixed(2)}</span>
@@ -705,6 +760,8 @@ export default function StockInFormPage() {
                             <TableHead className="text-zinc-400 text-xs">Product</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Qty</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Rate</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">SGST %</TableHead>
+                            <TableHead className="text-zinc-400 text-xs text-right">CGST %</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Tax</TableHead>
                             <TableHead className="text-zinc-400 text-xs text-right">Total</TableHead>
                             <TableHead className="w-[44px]"></TableHead>
@@ -723,6 +780,26 @@ export default function StockInFormPage() {
                                   value={item.unit_price}
                                   onChange={(e) => updateItemRate(index, parseFloat(e.target.value))}
                                   className="h-8 w-24 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.sgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'sgst', parseFloat(e.target.value))}
+                                  className="h-8 w-16 ml-auto text-right font-mono text-xs"
+                                />
+                              </TableCell>
+                              <TableCell className="text-xs text-right font-mono text-zinc-300">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={item.cgst_percent ?? item.tax_percent / 2}
+                                  onChange={(e) => updateItemTaxSplit(index, 'cgst', parseFloat(e.target.value))}
+                                  className="h-8 w-16 ml-auto text-right font-mono text-xs"
                                 />
                               </TableCell>
                               <TableCell className="text-xs text-right font-mono text-zinc-400">₹{item.tax_amount.toFixed(2)}</TableCell>
