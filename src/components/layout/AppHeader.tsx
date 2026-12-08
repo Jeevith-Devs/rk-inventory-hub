@@ -1,45 +1,30 @@
 import { useState } from 'react';
-import {
-  LayoutDashboard,
-  Package,
-  Truck,
-  Users,
-  TrendingUp,
-  TrendingDown,
-  Send,
-  FileCheck,
-  FileText,
-  BarChart3,
-  IndianRupee,
-  Calculator,
-  Settings,
-  Menu,
-  X,
-} from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { TubelightNavbar } from '@/components/ui/tubelight-navbar';
 import { HamburgerMenuOverlay } from '@/components/lightswind/hamburger-menu-overlay';
 import { MobileArcNav } from '@/components/layout/MobileArcNav';
+import { createIcons8Icon } from '@/components/ui/icons8-icon';
 
 interface AppHeaderProps {
   title?: string;
 }
 
-// Exactly the 13 modules requested by the user:
+// Exactly the 13 modules using Icons8 Material Rounded icons:
 const headerNavIcons = [
-  { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
-  { title: 'Products', url: '/products', icon: Package },
-  { title: 'Suppliers', url: '/suppliers', icon: Truck },
-  { title: 'Customers', url: '/customers', icon: Users },
-  { title: 'Purchase', url: '/purchases', icon: TrendingUp },
-  { title: 'Sales', url: '/sales', icon: TrendingDown },
-  { title: 'Delivery Challan', url: '/delivery-challans', icon: Send },
-  { title: 'Quotations', url: '/quotations', icon: FileCheck },
-  { title: 'Purchase Orders', url: '/purchase-orders', icon: FileText },
-  { title: 'Reports', url: '/reports', icon: BarChart3 },
-  { title: 'Payment Status', url: '/mis-report', icon: IndianRupee },
-  { title: 'Expense Calculator', url: '/expenses', icon: Calculator },
-  { title: 'Settings', url: '/settings', icon: Settings },
+  { title: 'Dashboard', url: '/dashboard', icon: createIcons8Icon('dashboard-layout', 'Dashboard') },
+  { title: 'Products', url: '/products', icon: createIcons8Icon('box', 'Products') },
+  { title: 'Suppliers', url: '/suppliers', icon: createIcons8Icon('delivery', 'Suppliers') },
+  { title: 'Customers', url: '/customers', icon: createIcons8Icon('conference-call', 'Customers') },
+  { title: 'Purchase', url: '/purchases', icon: createIcons8Icon('shopping-cart', 'Purchase') },
+  { title: 'Sales', url: '/sales', icon: createIcons8Icon('receipt', 'Sales') },
+  { title: 'Delivery Challan', url: '/delivery-challans', icon: createIcons8Icon('in-transit', 'Delivery Challan') },
+  { title: 'Quotations', url: '/quotations', icon: createIcons8Icon('estimate', 'Quotations') },
+  { title: 'Purchase Orders', url: '/purchase-orders', icon: createIcons8Icon('purchase-order', 'Purchase Orders') },
+  { title: 'Reports', url: '/reports', icon: createIcons8Icon('combo-chart', 'Reports') },
+  { title: 'Payment Status', url: '/mis-report', icon: createIcons8Icon('rupee', 'Payment Status') },
+  { title: 'Expense Calculator', url: '/expenses', icon: createIcons8Icon('calculator', 'Expense Calculator') },
+  { title: 'Settings', url: '/settings', icon: createIcons8Icon('settings', 'Settings') },
 ];
 
 export function AppHeader({ title }: AppHeaderProps) {

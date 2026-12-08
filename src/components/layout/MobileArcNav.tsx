@@ -1,11 +1,10 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
-import { LucideIcon } from 'lucide-react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
   title: string;
   url: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 interface MobileArcNavProps {

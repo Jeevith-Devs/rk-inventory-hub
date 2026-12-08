@@ -1,12 +1,11 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface TubelightNavItem {
   name: string;
   url: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 interface TubelightNavbarProps {
@@ -55,7 +54,7 @@ export function TubelightNavbar({
             {active && (
               <motion.div
                 layoutId="tubelight-lamp"
-                className="absolute inset-0 w-full bg-[#0187DE]/15 border border-[#0187DE]/35 rounded-full -z-10"
+                className="absolute inset-0 w-full pointer-events-none -z-10"
                 initial={false}
                 transition={{
                   type: 'spring',

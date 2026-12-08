@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import {
@@ -308,7 +308,7 @@ export default function Reports() {
             <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
               {/* Left List */}
               <div className={cn(
-                'lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto pr-1',
+                'lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto overflow-x-hidden px-1.5 py-1',
                 mobileTab === 'detail' ? 'hidden lg:block' : 'block'
               )}>
                 {activeListLength === 0 ? (
@@ -328,7 +328,7 @@ export default function Reports() {
                         }}
                         className={cn(
                           'p-3 sm:p-3.5 px-4 rounded-full flex items-center justify-between gap-3 transition-all cursor-pointer select-none',
-                          isSelected ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
+                          isSelected ? 'bg-[#161922] text-white shadow-xl ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
                         )}
                       >
                         <div className="flex-1 min-w-0">
@@ -367,7 +367,7 @@ export default function Reports() {
                         }}
                         className={cn(
                           'p-3 sm:p-3.5 px-4 rounded-full flex items-center justify-between gap-3 transition-all cursor-pointer select-none',
-                          isSelected ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
+                          isSelected ? 'bg-[#161922] text-white shadow-xl ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
                         )}
                       >
                         <div className="flex-1 min-w-0">
@@ -406,7 +406,7 @@ export default function Reports() {
                         }}
                         className={cn(
                           'p-3 sm:p-3.5 px-4 rounded-full flex items-center justify-between gap-3 transition-all cursor-pointer select-none',
-                          isSelected ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
+                          isSelected ? 'bg-[#161922] text-white shadow-xl ring-1 ring-white/10' : 'bg-transparent hover:bg-slate-50 text-slate-800'
                         )}
                       >
                         <div className="flex-1 min-w-0">

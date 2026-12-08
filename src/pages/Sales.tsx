@@ -390,7 +390,7 @@ export default function Sales() {
 
                 {/* Left Column: Invoices List */}
                 <div className={cn(
-                  "lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto pr-1",
+                  "lg:col-span-5 space-y-2 sm:space-y-2.5 max-h-[580px] overflow-y-auto overflow-x-hidden px-1.5 py-1",
                   mobileTab === 'detail' ? 'hidden lg:block' : 'block'
                 )}>
                   {isLoading ? (
@@ -425,7 +425,7 @@ export default function Sales() {
                           className={cn(
                             'p-3 sm:p-3.5 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer select-none',
                             isSelected
-                              ? 'bg-[#161922] text-white shadow-xl scale-[1.01] ring-1 ring-white/10'
+                              ? 'bg-[#161922] text-white shadow-xl ring-1 ring-white/10'
                               : 'bg-transparent hover:bg-slate-50 text-slate-800'
                           )}
                         >

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -352,17 +352,23 @@ export function BuyerForm({ buyer, onSubmit, isLoading, onCancel }: BuyerFormPro
 
           {step < 2 ? (
             <button
+              key="wizard-next"
               type="button"
-              onClick={handleNext}
-              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleNext();
+              }}
+              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#0277C5] text-white font-bold text-sm transition-colors"
             >
               Continue
             </button>
           ) : (
             <button
+              key="wizard-submit"
               type="submit"
               disabled={isLoading}
-              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#c2e32b] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="h-11 rounded-xl bg-[#0187DE] hover:bg-[#0277C5] text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{buyer ? 'Update Customer' : 'Submit Customer'}</span>

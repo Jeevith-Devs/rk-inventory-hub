@@ -1,7 +1,9 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Layers,
   Package,
@@ -24,7 +26,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { format, subDays, subMonths } from 'date-fns';
+import { format, subDays, subMonths, addMonths } from 'date-fns';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useDashboardStats } from '@/hooks/useDashboard';
 import { useProducts } from '@/hooks/useProducts';
@@ -136,6 +138,7 @@ export default function Dashboard() {
   const [sheetTab, setSheetTab] = useState<SheetTab>('unpaid');
   const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => format(new Date(), 'yyyy-MM'));
 
   // -------------------------------------------------------------
   // Compute Live Metrics from Database
@@ -283,6 +286,52 @@ export default function Dashboard() {
       monthlyBars,
     };
   }, [salesList, purchasesList, products, stats]);
+
+  // Metrics for the selected month in the right Bento card
+  const isCurrentSelectedMonth = selectedMonth >= format(new Date(), 'yyyy-MM');
+
+  const handlePrevMonth = () => {
+    const prev = subMonths(new Date(`${selectedMonth}-01T00:00:00`), 1);
+    setSelectedMonth(format(prev, 'yyyy-MM'));
+  };
+
+  const handleNextMonth = () => {
+    if (isCurrentSelectedMonth) return;
+    const next = addMonths(new Date(`${selectedMonth}-01T00:00:00`), 1);
+    setSelectedMonth(format(next, 'yyyy-MM'));
+  };
+
+  const selectedMonthMetrics = useMemo(() => {
+    const selDate = new Date(`${selectedMonth}-01T00:00:00`);
+    let sales = 0;
+    let purchases = 0;
+    let profit = 0;
+
+    salesList.forEach((s: any) => {
+      const ym = (s.sale_date || s.created_at || '').substring(0, 7);
+      if (ym === selectedMonth) {
+        sales += s.grand_total || 0;
+        profit += getSaleProfit(s, purchasesList);
+      }
+    });
+
+    purchasesList.forEach((p: any) => {
+      const ym = (p.purchase_date || p.created_at || '').substring(0, 7);
+      if (ym === selectedMonth) {
+        purchases += p.total_amount || 0;
+      }
+    });
+
+    const profitMarginPct = sales > 0 ? Math.round((profit / sales) * 1000) / 10 : 0;
+
+    return {
+      sales,
+      purchases,
+      profit,
+      profitMarginPct,
+      monthLabel: format(selDate, 'MMM yyyy'),
+    };
+  }, [selectedMonth, salesList, purchasesList]);
 
   // Unique customer options for filter dropdown
   const customerOptions = useMemo(() => {
@@ -615,12 +664,12 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Right Bento Card: Stock Value + 3 Staggered Cards (with Lime Profit Highlight) */}
+          {/* Right Bento Card: Stock Value + Month Selector + Purchase / Net Profit / Sales */}
           <div className="lg:col-span-4 bg-[#141920] border border-white/10 rounded-[28px] p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-xs font-medium text-slate-400">Total Stock Value</p>
-                <div className="flex items-center gap-2.5 mt-1.5">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
                     {formatINR(liveMetrics.totalStockValue)}
                   </p>
@@ -630,69 +679,74 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => navigate('/products')}
-                className="h-9 w-9 rounded-full bg-[#1E2530] hover:bg-[#283140] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0"
-                title="Open Products"
-              >
-                <ArrowUpRight className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1 h-9 px-1.5 rounded-full bg-[#1E2530] border border-white/15 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  aria-label="Previous month"
+                  className="h-6 w-6 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-1.5 text-xs font-semibold text-white whitespace-nowrap min-w-[64px] text-center">
+                  {selectedMonthMetrics.monthLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  disabled={isCurrentSelectedMonth}
+                  aria-label="Next month"
+                  className="h-6 w-6 rounded-full hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center text-slate-300 hover:text-white transition-colors"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
 
-            {/* 3 Staggered Vertical Cards + White CTA */}
+            {/* 3 Staggered Vertical Cards: Purchases (Red), Net Profit (Neon), Sales (Blue) */}
             <div className="grid grid-cols-3 gap-2.5 items-end mt-5">
-              {/* 1. Purchases */}
+              {/* 1. Purchases (Red) */}
               <div
                 onClick={() => navigate('/purchases')}
-                className="bg-[#1E2530] hover:bg-[#252D3B] border border-white/5 rounded-2xl p-3 h-28 flex flex-col justify-between cursor-pointer transition-colors"
+                className="bg-[#F43F5E] hover:bg-[#E11D48] text-white rounded-2xl p-3 h-28 flex flex-col justify-between cursor-pointer transition-all shadow-[0_8px_24px_rgba(244,63,94,0.22)]"
               >
-                <span className="text-[11px] font-mono text-slate-300 truncate">
-                  {formatINR(liveMetrics.thisMonthPurchases)}
+                <span className="text-xs font-bold font-mono text-white truncate">
+                  {formatINR(selectedMonthMetrics.purchases)}
                 </span>
                 <div>
-                  <p className="text-xs font-semibold text-white">Purchases</p>
-                  <p className="text-[10px] text-slate-400">This month</p>
+                  <p className="text-xs font-bold text-white">Purchases</p>
+                  <p className="text-[10px] font-medium text-white/80">{selectedMonthMetrics.monthLabel}</p>
                 </div>
               </div>
 
-              {/* 2. Tall Bright Blue Profit Card */}
+              {/* 2. Tall Bright Neon Net Profit Card */}
               <div
                 onClick={() => navigate('/reports')}
-                className="bg-[#0187DE] hover:bg-[#0277C5] text-white rounded-2xl p-3.5 h-36 flex flex-col justify-between cursor-pointer transition-all shadow-[0_8px_24px_rgba(1,135,222,0.22)]"
+                className="bg-[#D4F53C] hover:bg-[#C6E82B] text-[#0B0F14] rounded-2xl p-3.5 h-36 flex flex-col justify-between cursor-pointer transition-all shadow-[0_8px_24px_rgba(212,245,60,0.22)]"
               >
                 <span className="px-2 py-0.5 rounded-full bg-[#0B0F14] text-white text-[10px] font-bold w-fit">
-                  {liveMetrics.profitGrowth >= 0 ? `+${liveMetrics.profitGrowth}%` : `${liveMetrics.profitGrowth}%`}
+                  {selectedMonthMetrics.profitMarginPct}%
                 </span>
                 <div>
                   <p className="text-sm sm:text-base font-extrabold tracking-tight truncate">
-                    {formatINR(liveMetrics.thisMonthProfit)}
+                    {formatINR(selectedMonthMetrics.profit)}
                   </p>
-                  <p className="text-[11px] font-bold text-white/80">Net Profit</p>
+                  <p className="text-[11px] font-bold text-[#0B0F14]/75">Net Profit</p>
                 </div>
               </div>
 
-              {/* 3. Low Stock + White CTA */}
-              <div className="flex flex-col gap-2">
-                <div
-                  onClick={() => {
-                    setSheetTab('low_stock');
-                  }}
-                  className="bg-[#1E2530] hover:bg-[#252D3B] border border-white/5 rounded-2xl p-3 h-[76px] flex flex-col justify-between cursor-pointer transition-colors"
-                >
-                  <span className="text-xs font-bold text-amber-400">
-                    {liveMetrics.lowStockCount} Low
-                  </span>
-                  <p className="text-[11px] font-medium text-slate-300">Stock Alert</p>
+              {/* 3. Sales (Blue) */}
+              <div
+                onClick={() => navigate('/sales')}
+                className="bg-[#0187DE] hover:bg-[#0277C5] text-white rounded-2xl p-3 h-28 flex flex-col justify-between cursor-pointer transition-all shadow-[0_8px_24px_rgba(1,135,222,0.22)]"
+              >
+                <span className="text-xs font-bold font-mono text-white truncate">
+                  {formatINR(selectedMonthMetrics.sales)}
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-white">Sales</p>
+                  <p className="text-[10px] font-medium text-white/80">{selectedMonthMetrics.monthLabel}</p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/sales/new')}
-                  className="h-8 w-full rounded-full bg-white hover:bg-slate-100 text-[#0B0F14] text-[11px] font-bold transition-colors shadow-sm"
-                >
-                  New Sale
-                </button>
               </div>
             </div>
           </div>
@@ -918,7 +972,7 @@ export default function Dashboard() {
           {sheetTab !== 'low_stock' ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               {/* Left List */}
-              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto overflow-x-hidden px-1.5 py-1">
                 {isSalesLoading ? (
                   <p className="text-xs text-slate-400 py-10 text-center">Loading invoices...</p>
                 ) : filteredSheetSales.length === 0 ? (
@@ -1124,7 +1178,7 @@ export default function Dashboard() {
           ) : (
             /* Stocks Tab Split View */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+              <div className="lg:col-span-5 space-y-1.5 max-h-[360px] overflow-y-auto overflow-x-hidden px-1.5 py-1">
                 {isProductsLoading ? (
                   <p className="text-xs text-slate-400 py-10 text-center">Loading products...</p>
                 ) : filteredStocks.length === 0 ? (
